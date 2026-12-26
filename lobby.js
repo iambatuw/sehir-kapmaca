@@ -18,7 +18,7 @@ function openHall() {
     input.value = names[i];
     input.onfocus = () => input.select();
   });
-  $("#rounds").innerHTML = turnOptions(s.limit);
+  $("#rounds").innerHTML = turnOptions(0);
   function choose(n) {
     count = n;
     $("#tableError").textContent = "";
@@ -96,7 +96,7 @@ function openHall() {
       $("#createRoom").hidden = joining;
       $("#roomHint").textContent = "";
       $("#network p").textContent = hosting
-        ? "Haritayı, kişi sınırını ve tur sayısını seç. En az iki kişiyle başlayabilirsin."
+        ? "Haritayı, kişi sınırını ve tur sayısını seç. Üç renk grubunu tamamlayan kazanır."
         : "Adını yaz ve davet kodunu kontrol et. Haritayı oda sahibi seçer.";
     }
   }
@@ -158,6 +158,7 @@ function playLocal() {
   leaveHall();
   s.started = true;
   render();
+  if (!s.auction && groupLeaders().length) return results();
   if (s.auction) auction(s.auction.i);
   else if (s.sale) showSale();
   else if (s.phase === "land") resolve();

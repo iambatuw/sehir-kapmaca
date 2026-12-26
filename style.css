@@ -2523,3 +2523,75 @@ body dialog #copyRoom {
     height: 28px;
   }
 }
+#target,
+.aim {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  margin-top: 7px;
+}
+#target {
+  color: #415675;
+}
+.dark #target {
+  color: #bfd5f8;
+}
+.person strong {
+  text-align: right;
+  line-height: 1.1;
+}
+.groupMeter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  font-size: 11px;
+  margin-top: 2px;
+  font-weight: 900;
+}
+.groupMeter i {
+  width: 12px;
+  height: 8px;
+  border-radius: 3px;
+  border: 1px solid #8092ab;
+}
+.groupMeter i:last-child {
+  margin-right: 3px;
+}
+.collectionLine,
+.winningGroups span {
+  border-left: 7px solid var(--stripe);
+  padding: 5px 10px;
+  margin-bottom: 7px;
+  background: #8497b51a;
+  border-radius: 5px;
+}
+.collectionLine small {
+  display: block;
+  line-height: 1.4;
+}
+.winningGroups {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.winningGroups span {
+  font-size: 14px;
+}
+@media (max-height: 760px) {
+  #players {
+    margin-top: 6px;
+  }
+  #target {
+    margin-top: 3px;
+  }
+}
+@media (max-width: 620px) {
+  .groupMeter {
+    display: inline-flex;
+    margin-left: 6px;
+  }
+  .groupMeter i {
+    display: none;
+  }
+}

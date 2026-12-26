@@ -14,7 +14,7 @@ const tasks = [
   ],
   [
     "Gezgin",
-    "3 farklı renk grubunda mülk edin.",
+    "Üç ayrı renkten en az birer mülk edin. Bu bonus görev için grupları tamamlaman gerekmez.",
     3,
     (i) => new Set(owned(i).map((j) => tiles[j].group)).size,
   ],
@@ -214,6 +214,8 @@ function standings(ids) {
         "<b>" +
         (p.out ? "İflas" : money(worth(i))) +
         "</b></summary><p>" +
+        completeGroups(i).length +
+        " tam grup · " +
         owned(i).length +
         " mülk · " +
         owned(i).flatMap(structures).length +

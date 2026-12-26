@@ -65,6 +65,15 @@ function trade() {
   function review(author) {
     const from = deal[author],
       to = deal[1 - author];
+    const projected = s.owner.slice();
+    from.ids.forEach((i) => (projected[i] = to.id));
+    to.ids.forEach((i) => (projected[i] = from.id));
+    const finishers = groupLeaders(projected);
+    const warning = finishers.length
+      ? "<p><b>Bu takas maçı bitirir. Kazanan " +
+        finishers.map((id) => s.players[id].name).join(" ve ") +
+        ".</b></p>"
+      : "";
     const list = (d) =>
       [
         ...d.ids.map((i) => tiles[i].name + " (" + summary(i) + ")"),
@@ -74,7 +83,7 @@ function trade() {
         .join(", ");
     show(
       s.players[to.id].name + ", karar senin!",
-      `<p><b>${title(from)} teklif ediyor</b></p><p>Alacağın<br><b>${list(from)}</b></p><p>Vereceğin<br><b>${list(to)}</b></p><p>Kalan nakdin · ${money(s.players[to.id].cash + from.cash - to.cash)}</p>`,
+      `<p><b>${title(from)} teklif ediyor</b></p><p>Alacağın<br><b>${list(from)}</b></p><p>Vereceğin<br><b>${list(to)}</b></p><p>Kalan nakdin · ${money(s.players[to.id].cash + from.cash - to.cash)}</p>${warning}`,
       [
         ["Reddet", () => endAction("teklifi reddetti.", to.id, null, from.id)],
         ["Karşı teklif", () => edit(1 - author)],
@@ -158,7 +167,7 @@ function finishSale(a) {
     sold ? leader : -1,
     sold ? -bid : null,
   );
-  showSale();
+  if (s.phase !== "over") showSale();
 }
 function auction(i) {
   if (s.owner[i] !== -1 || tiles[i].type) return;

@@ -44,16 +44,96 @@ const bands = [
   "#49cef5",
   "#538dff",
   "#af81ff",
-  "#ff84c3",
 ];
 let index = 0;
 const tiles = names.map((name, i) => {
   if (labels[name]) return { type: name, name: labels[name] };
-  const group = Math.min(5, Math.floor(index++ / 3));
+  const group = index < 15 ? Math.floor(index / 3) : index < 17 ? 5 : 6;
+  index++;
   return { name, group, price: 400 + 100 * index };
 });
+
+const colorNames = [
+  "Kırmızı",
+  "Turuncu",
+  "Sarı",
+  "Yeşil",
+  "Turkuaz",
+  "Mavi",
+  "Mor",
+];
+const colorGroups = bands.map((_, group) =>
+  tiles.flatMap((tile, i) => (tile.group === group ? [i] : [])),
+);
+const ownsGroup = (id, group, owners = s.owner) =>
+  id >= 0 && colorGroups[group].every((i) => owners[i] === id);
+function completeGroups(id, owners = s.owner) {
+  return colorGroups.flatMap((_, group) =>
+    ownsGroup(id, group, owners) ? [group] : [],
+  );
+}
+function groupLeaders(owners = s.owner) {
+  return s.players.flatMap((p, i) =>
+    !p.out && completeGroups(i, owners).length >= 3 ? [i] : [],
+  );
+}
+function groupMeter(id) {
+  const collected = completeGroups(id);
+  return (
+    '<span class="groupMeter" title="Tamamlanan renk grupları">' +
+    [0, 1, 2]
+      .map(
+        (j) =>
+          '<i style="background:' +
+          (bands[collected[j]] || "transparent") +
+          '"></i>',
+      )
+      .join("") +
+    collected.length +
+    "/3</span>"
+  );
+}
+function collection(id) {
+  const rows = colorGroups.map((plots, group) => {
+    const held = plots.filter((i) => s.owner[i] === id);
+    const missing = plots.filter((i) => s.owner[i] !== id);
+    const note = missing.length
+      ? missing
+          .map(
+            (i) =>
+              tiles[i].name +
+              (s.owner[i] < 0
+                ? " (satılık)"
+                : " (" + s.players[s.owner[i]].name + ")"),
+          )
+          .join(", ")
+      : "Tamamlandı · 2 kat kira";
+    return (
+      '<div class="collectionLine" style="--stripe:' +
+      bands[group] +
+      '"><b>' +
+      colorNames[group] +
+      " " +
+      held.length +
+      "/" +
+      plots.length +
+      "</b><small>" +
+      note +
+      "</small></div>"
+    );
+  });
+  return (
+    "<h3>Renk grupları · " +
+    completeGroups(id).length +
+    "/3</h3><p>Kazanmak için 3 grubu tamamla. Eksik mülkler aşağıda.</p>" +
+    rows.join("")
+  );
+}
+function roundLabel(limit) {
+  return limit ? limit + " tur" : "Sınırsız";
+}
 let key = local ? "kapmaca-tekirdag-v1" : "sehir-kapmaca-v1";
-function fresh(limit = 20, custom = []) {
+function fresh(limit = 0, custom = []) {
   return {
     limit,
     round: 1,
@@ -86,7 +166,7 @@ let s,
   busy = false,
   ctx;
 function loadSave() {
-  s = fresh(20, JSON.parse(pref("playerNames") || "[]"));
+  s = fresh(0, JSON.parse(pref("playerNames") || "[]"));
   try {
     s = JSON.parse(localStorage.getItem(key)) || s;
     sound = localStorage.getItem("ses") !== "0";
@@ -122,9 +202,7 @@ const worth = (id) =>
 function rent(i, extra) {
   if (s.liens?.[i]) return 0;
   const group = tiles[i].group;
-  const set = tiles.every(
-    (t, k) => t.group !== group || s.owner[k] === s.owner[i],
-  );
+  const set = ownsGroup(s.owner[i], group);
   const base =
     tiles[i].price * 0.3 +
     structures(i).reduce((n, k) => n + localRent(i, k), 0) +
@@ -193,7 +271,7 @@ function propertySheet(i, compact = false) {
   const t = tiles[i],
     owner = s.owner[i],
     viewer = room.playing ? room.seat : s.id;
-  const group = tiles.flatMap((x, j) => (x.group === t.group ? [j] : []));
+  const group = colorGroups[t.group];
   const discount = allied(viewer, owner);
   const facts = `<div class="titleBand" style="background:${bands[t.group]}"></div>
  <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
@@ -277,11 +355,11 @@ function render() {
   $("#sound").title = sound ? "Sesi kapat" : "Sesi aç";
 
   document.body.dataset.seats = s.players.length;
-  $("#round").textContent = "Tur " + s.round + " / " + s.limit;
+  $("#round").textContent = "Tur " + s.round + " / " + (s.limit || "∞");
   $("#players").innerHTML = s.players
     .map(
       (p, i) =>
-        `<button style="--c:${colors[i]}" class="person ${(s.auction?.turn ?? s.id) === i ? "active" : ""}">${portrait(i)}<span class="playerText"><b>${p.name}</b><small>${p.out ? "Elendi" : tiles[p.pos].name + " · " + owned(i).length + " mülk"}</small></span><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
+        `<button style="--c:${colors[i]}" class="person ${(s.auction?.turn ?? s.id) === i ? "active" : ""}">${portrait(i)}<span class="playerText"><b>${p.name}</b><small>${p.out ? "Elendi" : tiles[p.pos].name + " · " + owned(i).length + " mülk"}</small></span><strong>${p.out ? "İflas" : money(p.cash) + groupMeter(i)}</strong></button>`,
     )
     .join("");
   document.querySelectorAll(".person").forEach((b, i) => {
@@ -365,12 +443,15 @@ function profile(i) {
   show(
     p.name,
     `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Borç ‧ ${money(debt(i))}<br>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
+      collection(i) +
+      "<details class=plotInfo><summary>Mülkler ve kiralar</summary>" +
       (owned(i)
         .map(
           (k) =>
             `<p>${tiles[k].name} ${summary(k)} · Kira ${money(rent(k))}</p>`,
         )
-        .join("") || "Henüz şehir yok."),
+        .join("") || "Henüz şehir yok.") +
+      "</details>",
     [
       ["Kapat", close],
       ...(room.playing ? [] : [["İsimleri düzenle", settings, true]]),
@@ -417,10 +498,10 @@ function seatPicker(n) {
     .join("");
 }
 function turnOptions(n) {
-  return [10, 20, 30, 50]
+  return [0, 10, 20, 30, 50]
     .map(
       (i) =>
-        `<option value="${i}" ${i === n ? "selected" : ""}>${i} tur</option>`,
+        `<option value="${i}" ${i === n ? "selected" : ""}>${roundLabel(i)}</option>`,
     )
     .join("");
 }
@@ -458,8 +539,7 @@ function settings() {
       " oyuncu · " +
       (local ? "Tekirdağ" : "İstanbul") +
       " · " +
-      $("#duration").value +
-      " tur";
+      roundLabel(+$("#duration").value);
   }
   modal.querySelectorAll("[data-count]").forEach(
     (b) =>
@@ -525,12 +605,12 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p><b>Üç renk grubunu tamamla.</b> Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
-<p><b>6. Banka ve görevler.</b> Bankadan 1.500 ₺ kredi çekebilir veya boş arsalarını ipotek edebilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>6. Banka ve görevler.</b> Bankadan 1.500 ₺ kredi çekebilir veya boş arsalarını ipotek edebilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse üç grubu tamamlamazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -644,7 +724,8 @@ function end(msg, id = s.id, amount = null, related = -1) {
   close();
   s.phase = "end";
   if (msg) log(msg, id, amount, related);
-  if (s.players.filter((p) => !p.out).length === 1) return results();
+  if (s.players.filter((p) => !p.out).length === 1 || groupLeaders().length)
+    return results();
   render();
 }
 function resolve() {
@@ -672,7 +753,7 @@ function resolve() {
       ]);
     show(
       t.name,
-      `<div class="titleBand" style="background:${bands[t.group]}"></div>${identity(s.id)}<div class="metrics"><div>Satış fiyatı<b>${money(t.price)}</b></div><div>Bu tur kira<b>${money(rent(i))}</b></div></div><p>${afford ? "Alırsan kalan nakit " + money(p.cash - t.price) : money(t.price - p.cash) + " daha gerekiyor."}</p><details class="plotInfo"><summary>Renk grubu ve yatırım bilgisi</summary>${propertySheet(i, true)}</details>`,
+      `<div class="titleBand" style="background:${bands[t.group]}"></div>${identity(s.id)}<div class="metrics"><div>Satış fiyatı<b>${money(t.price)}</b></div><div>Bu tur kira<b>${money(rent(i))}</b></div></div><p>${afford ? "Alırsan kalan nakit " + money(p.cash - t.price) : money(t.price - p.cash) + " daha gerekiyor."}</p>${afford && colorGroups[t.group].every((k) => k === i || s.owner[k] === s.id) ? "<p><b>" + (completeGroups(s.id).length === 2 ? "Bu mülkü alırsan kazanırsın!" : colorNames[t.group] + " grubu tamamlanır. Kira ikiye katlanır.") + "</b></p>" : ""}<details class="plotInfo"><summary>Renk grubu ve yatırım bilgisi</summary>${propertySheet(i, true)}</details>`,
       buttons,
       "",
       true,
@@ -876,7 +957,7 @@ function next() {
   do {
     s.id = (s.id + 1) % s.players.length;
     if (s.id === 0) {
-      if (s.round >= s.limit) return results();
+      if (s.limit && s.round >= s.limit) return results();
       s.round++;
       beginRound();
     }
@@ -893,19 +974,55 @@ function results() {
     .map((_, i) => i)
     .filter((i) => !s.players[i].out)
     .sort((a, b) => worth(b) - worth(a));
-  const winners = ids.filter((i) => worth(i) === worth(ids[0]));
+  const leaders = groupLeaders();
+  const winners = leaders.length
+    ? leaders
+    : ids.filter((i) => worth(i) === worth(ids[0]));
+  const ranking = [...winners, ...ids.filter((i) => !winners.includes(i))];
+  const outcome = leaders.length
+    ? leaders
+        .map(
+          (id) =>
+            "<p><b>" +
+            s.players[id].name +
+            " · " +
+            completeGroups(id).length +
+            ' tam grup</b></p><div class="winningGroups">' +
+            completeGroups(id)
+              .map(
+                (group) =>
+                  '<span style="--stripe:' +
+                  bands[group] +
+                  '">' +
+                  colorNames[group] +
+                  "</span>",
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("")
+    : ids.length === 1
+      ? "<p>Ayakta kalan son oyuncu kazandı.</p>"
+      : "<p>Tur sınırına ulaşıldı. En yüksek net servet kazandı.</p>";
+  const sale = s.sale;
+  delete s.sale;
+  if (sale && sale.leader >= 0)
+    s.lastSale = tiles[sale.i].name + " ihalesi · " + money(sale.bid);
+
   if (!finished)
     log(
       "Oyun bitti · " +
         winners.map((i) => s.players[i].name).join(" ve ") +
-        (winners.length > 1 ? " berabere!" : " kazandı!"),
+        (winners.length > 1 ? " zaferi paylaştı!" : " kazandı!"),
       -1,
     );
   render();
   show(
     winners.map((i) => s.players[i].name).join(" ve ") +
-      (winners.length > 1 ? " berabere!" : " kazandı!"),
-    standings(ids),
+      (winners.length > 1 ? " zaferi paylaştı!" : " kazandı!"),
+    (s.lastSale ? "<p>" + s.lastSale + "</p>" : "") +
+      outcome +
+      standings(ranking),
     [
       ["Tahtaya dön", close],
       ...(room.playing ? [] : [["Yeni oyun", openHall, true]]),
@@ -979,6 +1096,7 @@ $("#break").onclick = lock(() => {
 function endAction(msg, id = s.id, amount = null, related = -1) {
   log(msg, id, amount, related);
   close();
+  if (groupLeaders().length) return results();
   render();
   beep(740);
 }

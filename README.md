@@ -4,7 +4,13 @@
 
 Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyunu.
 
-**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Lobide haritayı ve **Tek bilgisayar** seçeneğini seçin. 2–6 kişiden kaçının oynayacağını belirleyip isimleri yazın. Kayıtlı bir maçınız varsa aynı haritada **Devam et** ile geri dönebilirsiniz. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
+**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Lobide haritayı ve **Tek bilgisayar** seçeneğini seçin. 2–6 kişiden kaçının oynayacağını belirleyip isimleri yazın. Kayıtlı bir maçınız varsa aynı haritada **Devam et** ile geri dönebilirsiniz. Yeni oyunlarda tur sayısı sınırsızdır. İsterseniz 10, 20, 30 veya 50 tur sınırı seçebilirsiniz. Kayıtlı oyunlar eski tur sınırıyla devam eder.
+
+## Kazanma koşulları
+
+İki haritada da yedi renk grubu var. Kırmızı, turuncu, sarı, yeşil ve turkuaz üçer mülkten oluşur. Mavi ve mor ikişer mülkten oluşur. Herhangi üç grubun tüm mülklerini aynı anda elinde tutan oyuncu anında kazanır. İpotekli mülkler sahiplikten sayılır. İttifak üyelerinin mülkleri birleştirilmez.
+
+Satın alma, ihale ve takas sonunda gruplar yeniden sayılır. Tek takasla iki oyuncu birden hedefi tamamlarsa zaferi paylaşırlar. Oyuncu adına tıklayarak eksik mülkleri ve sahiplerini görebilirsiniz.
 
 ## Çevrimiçi oda
 
@@ -64,7 +70,7 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
 - **İnşa et** ile bir şehre en fazla üç bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
-- **Sırayı bitir** ile sonraki oyuncuya geçin. Son turdaki toplam servet veya rakiplerin iflası kazananı belirler.
+- **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve üç grup tamamlanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.
 

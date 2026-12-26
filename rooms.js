@@ -63,7 +63,7 @@ function roomForm() {
  <p id="roomHint" role="alert"></p>
  <button id="joinRoom" class="gold">Kodla katıl</button>
  <div class="hostOptions"><label>Oda kapasitesi<select id="capacity">${[2, 3, 4, 5, 6].map((n) => '<option value="' + n + '" ' + (n === 6 ? "selected" : "") + ">" + n + " kişi</option>").join("")}</select></label>
- <label>Oyun süresi<select id="roomLimit">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${s.limit === n ? "selected" : ""}>${n} tur</option>`).join("")}</select></label></div>
+ <label>Oyun süresi<select id="roomLimit">${turnOptions(0)}</select></label></div>
  <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"}</button>
  <small>Oda sahibi sekmesini açık tutmalı. Gerekirse şifreli aktarım kullanılır. Kodu yalnızca arkadaşlarınla paylaş.</small>`;
   $("#nickname").value = pref("onlineName") || "";
@@ -127,7 +127,7 @@ function connectRoom(host) {
   if (host) relay(true, code, hostReady);
   else setTimeout(backup, 4500);
   if (!window.Peer || !window.RTCPeerConnection) return backup();
-  const id = "sehir-kapmaca-v9-" + code;
+  const id = "sehir-kapmaca-v10-" + code;
   try {
     const peer = (room.peer = new Peer(host ? id : undefined, {
       secure: true,
@@ -303,7 +303,7 @@ function lobby(msg) {
     controls.push(["Oyunu başlat", startMatch, true]);
   show(
     "Oyun odası",
-    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${msg.limit} tur · ${msg.names.length}/${msg.capacity} oyuncu</p>
+    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${roundLabel(msg.limit)} · ${msg.names.length}/${msg.capacity} oyuncu</p><small>Üç renk grubunu tamamlayan kazanır.</small>
  <button id="copyRoom" title="Kodu kopyala">${room.code}</button><button class="gold" id="invite">Davet bağlantısını kopyala</button><small id="copyHint" role="status">Yalnızca kodu kopyalamak için koda tıkla.</small>
  ${msg.names.map((n, i) => "<p>" + portrait(i) + " " + n + (i === 0 ? " · Oda sahibi" : "") + (i === room.seat ? " (sen)" : "") + "</p>").join("")}
  <p>${room.seat ? "Oda sahibinin başlatması bekleniyor." : "Kodu arkadaşlarına gönder. Oyun boyunca bu sekmeyi açık tut."}</p>`,
