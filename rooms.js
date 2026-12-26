@@ -127,7 +127,7 @@ function connectRoom(host) {
   if (host) relay(true, code, hostReady);
   else setTimeout(backup, 4500);
   if (!window.Peer || !window.RTCPeerConnection) return backup();
-  const id = "sehir-kapmaca-v11-" + code;
+  const id = "sehir-kapmaca-v12-" + code;
   try {
     const peer = (room.peer = new Peer(host ? id : undefined, {
       secure: true,

@@ -9,7 +9,7 @@ function relay(host, code, ready) {
     keys = nacl.box.keyPair();
   const hex = (b) =>
     Array.from(b, (v) => v.toString(16).padStart(2, "0")).join("");
-  const base = "sk11/" + hex(digest("room:" + code)) + "/";
+  const base = "sk12/" + hex(digest("room:" + code)) + "/";
   const mine = hex(keys.publicKey);
   const clients = [],
     links = new Map();

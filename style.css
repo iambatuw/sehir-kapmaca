@@ -1507,6 +1507,7 @@ dialog [inert] button {
   min-width: 0;
   flex: 1;
 }
+.dark #bidForm button[aria-pressed="true"],
 dialog .bidForm button[aria-pressed="true"] {
   background: #ffdc79;
   color: #192644;

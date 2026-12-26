@@ -233,14 +233,14 @@ function drawAuction(a) {
               ? "Çekildi"
               : "Bakiye yetersiz";
   show(
-    name + " ihalesi",
+    "Şans ihalesi · " + name,
     `<div class="bidFacts"><span>Liste fiyatı<b>${money(tiles[i].price)}</b></span><span>Kira<b>${money(rent(i))}</b></span><span>${leader < 0 ? "Açılış" : "En yüksek teklif"}<b>${money(bid || min)}</b></span></div>
     <div class="bidClock"><strong></strong><progress aria-label="Teklif süresi" max="15000"></progress><span></span></div><div class="bidders">${s.players.map((x, id) => `<div style="--c:${colors[id]}" class="${id === turn ? "deciding" : id === leader ? "leading" : ""}">${identity(id)}<small>${status(id)}</small></div>`).join("")}</div>
     <div class="bidTurn"><b>${p.name} teklif veriyor</b><span>Nakit ${money(p.cash)}</span></div>
     <label for="bid">Teklifin (₺) · En az ${money(min)}</label>
-    <div class="bidForm"><input id="bid" type="number" min="${min}" max="${p.cash}" required value="${min}">
+    <div class="bidForm" id="bidForm"><input id="bid" type="number" min="${min}" max="${p.cash}" required value="${min}">
     ${[100, 250, 500].map((n) => `<button data-raise="${n}" ${bid + n > p.cash ? "disabled" : ""}>+${n}</button>`).join("")}<button id="maxBid">Tümü</button></div>
-    <p id="remaining"></p><small>15 saniyede teklif vermezsen çekilirsin. İhale en fazla 90 saniye sürer.</small>`,
+    <p id="remaining"></p><small>Banka bu mülkü kurayla seçti. 15 saniyede teklif vermezsen çekilirsin. İhale en fazla 90 saniye sürer.</small>`,
     [
       [
         "Çekil",

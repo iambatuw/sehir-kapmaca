@@ -7,7 +7,6 @@ const labels = {
   travel: "Serbest rota",
   tax: "Vergi",
   jail: "Hapis",
-  park: "İhale",
 };
 function pref(key) {
   try {
@@ -29,10 +28,10 @@ let local = region === "tekirdag";
 document.body.classList.toggle("coast", local);
 const mapNames = (local) =>
   local
-    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa travel Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ Çamlıkoy Dallas Eriklice Hoşköy".split(
+    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax chance Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa travel Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ Çamlıkoy Dallas Eriklice Hoşköy".split(
         " ",
       )
-    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara travel İzmir Muğla chance İstanbul Çanakkale Bodrum Çeşme Kaş Fethiye".split(
+    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax chance Mersin Adana Antalya chance Konya Kayseri Ankara travel İzmir Muğla chance İstanbul Çanakkale Bodrum Çeşme Kaş Fethiye".split(
         " ",
       );
 const names = mapNames(local);
@@ -498,11 +497,11 @@ function profile(i) {
 }
 const special = {
   start: "Başlangıçtan geçince 1.500 ₺ alırsın.",
-  chance: "Bir sürpriz kartı çekersin.",
+  chance:
+    "Boş mülk varsa %25 ihtimalle otomatik ihale başlar. Diğer durumlarda bir Şans kartı çekersin.",
   travel:
     "Başka bir kare seç ve doğrudan oraya git. Başlangıç parası verilmez.",
   tax: "Bankaya 500 ₺ ödersin.",
-  park: "Rastgele bir boş mülk seçilir. İhaleyi başlatabilir veya pas geçebilirsin.",
 
   jail: "Çıkmak için 400 ₺ ödersin.",
 };
@@ -645,8 +644,8 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
+    `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
@@ -851,10 +850,7 @@ function resolve() {
   }
   if (!t.type && o < 0) {
     const afford = p.cash >= t.price;
-    const buttons = [
-      ["Pas geç", () => end("satın almadı · " + t.name)],
-      ["İhale", () => auction(i)],
-    ];
+    const buttons = [["Pas geç", () => end("satın almadı · " + t.name)]];
     if (afford)
       buttons.push([
         "Satın al",
@@ -876,43 +872,8 @@ function resolve() {
     return;
   }
   if (!t.type && o === s.id) return end("kendi mülküne geldi · " + t.name);
-  if (t.type === "park" || (t.type === "chance" && s.lot !== undefined)) {
-    if (s.lot == null)
-      return done(
-        "İhale kapandı",
-        "Satılık mülk kalmadı. Banka herkese açık yeni bir ihale düzenleyemedi.",
-        () => end("İhale için boş mülk yok."),
-        "park",
-      );
-    const lot = s.lot;
-    return show(
-      "Sürpriz ihale",
-      identity(s.id) +
-        "<p>İhale açmak ister misin? Kuradan <b>" +
-        tiles[lot].name +
-        "</b> çıktı!</p>" +
-        specialty(lot) +
-        "<p>Liste fiyatı " +
-        money(tiles[lot].price) +
-        " · Açılış 100 ₺</p><small>Pas geçersen mülk bankada kalır.</small>",
-      [
-        [
-          "Pas geç",
-          () =>
-            end(
-              p.name +
-                " ihaleyi açmadı. " +
-                tiles[lot].name +
-                " bankada kaldı.",
-            ),
-        ],
-        ["İhaleyi başlat", () => auction(lot), true],
-      ],
-      "park",
-      true,
-    );
-  }
   if (t.type === "chance") {
+    if (s.lot != null && s.owner[s.lot] === -1) return auction(s.lot);
     const [title, text, cash, rights = 0] = cards[s.card];
     return done(title, text, () => {
       p.rights += rights;
@@ -1053,14 +1014,11 @@ function land() {
   s.phase = "land";
   s.card = random(cards.length);
   delete s.lot;
-  if (
-    tiles[p.pos].type === "park" ||
-    (tiles[p.pos].type === "chance" && random(4) === 0)
-  ) {
+  if (tiles[p.pos].type === "chance" && random(4) === 0) {
     const lots = tiles.flatMap((t, i) =>
       !t.type && s.owner[i] === -1 ? [i] : [],
     );
-    s.lot = lots.length ? lots[random(lots.length)] : null;
+    if (lots.length) s.lot = lots[random(lots.length)];
   }
   render();
   resolve();

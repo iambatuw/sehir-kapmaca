@@ -37,7 +37,7 @@ Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel 
 
 ## Sürpriz ihale
 
-İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. İhaleyi açmadan **Pas geç** seçeneğiyle devam edebilirsiniz. Başlangıç fiyatı 100 ₺. Sıranız geldiğinde teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. **Tümü** ile tüm nakdinizi teklif edebilirsiniz. Her teklif sırası 15 saniye sürer. Süreyi kaçıran o ihaleden çekilir. Toplam 90 saniye dolduğunda veya daha yüksek teklif verebilecek rakip kalmadığında en yüksek teklifi veren mülkü alır ve teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
+Boş mülke geldiğinizde satın alabilir veya pas geçebilirsiniz. İhaleyi yalnızca banka başlatır. Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale otomatik açılır. Şans karesine gelen oyuncu dahil herkes teklif verebilir. Boş mülk kalmamışsa normal bir Şans kartı çekilir. Başlangıç fiyatı 100 ₺. Sıranız geldiğinde teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. **Tümü** ile tüm nakdinizi teklif edebilirsiniz. Her teklif sırası 15 saniye sürer. Süreyi kaçıran o ihaleden çekilir. Toplam 90 saniye dolduğunda veya daha yüksek teklif verebilecek rakip kalmadığında en yüksek teklifi veren mülkü alır ve teklifini öder. Herkes çekilirse mülk bankada kalır.
 
 ## Haritalar ve hız
 
