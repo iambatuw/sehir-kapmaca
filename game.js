@@ -115,8 +115,12 @@ happenings.legacy = [
 const me = () => s.players[s.id],
   owned = (id) => s.owner.flatMap((x, i) => (x === id ? [i] : []));
 const worth = (id) =>
-  s.players[id].cash + owned(id).reduce((v, i) => v + propertyValue(i), 0);
+  s.players[id].cash -
+  debt(id) +
+  (s.phase === "over" && goal(id).done ? 1000 : 0) +
+  owned(id).reduce((v, i) => v + propertyValue(i), 0);
 function rent(i, extra) {
+  if (s.liens?.[i]) return 0;
   const group = tiles[i].group;
   const set = tiles.every(
     (t, k) => t.group !== group || s.owner[k] === s.owner[i],
@@ -194,6 +198,7 @@ function propertySheet(i) {
   return `<div class="titleBand" style="background:${bands[t.group]}"></div>
  <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
  <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>Yapılar · ${structures(i).length}/3<b>${summary(i)}</b></div></div>
+ ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
  ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
  ${specialty(i)}
  <h3>${owner >= 0 && group.every((j) => s.owner[j] === owner) ? "Grup tamamlandı · 2 kat kira" : "2 kat kira için gereken mülkler"}</h3>
@@ -220,7 +225,7 @@ function board(changed) {
     b.innerHTML =
       (t.type
         ? icons[t.type] + t.name
-        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : `<i class="badge" style="--c:${colors[id]}">${id + 1}</i>` + structures(i).map(stamp).join("")}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
+        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : `<i class="badge" style="--c:${colors[id]}">${id + 1}</i>` + structures(i).map(stamp).join("")}</span>${t.name}<small>${s.liens?.[i] ? "İpotek" : money(id < 0 ? t.price : rent(i))}</small>`) +
       (p.length
         ? `<span class="pins">${p.map((k) => pawn(k).replace("<svg ", `<svg class="piece${k === s.id ? " current" : ""}" `)).join("")}</span>`
         : "");
@@ -253,6 +258,9 @@ $("#speed").onclick = () => {
 };
 let balances = [];
 function render() {
+  if (!s.goals) assignGoals();
+  $("#bank").disabled = s.phase === "over" || me().out;
+  $("#mission").disabled = s.phase === "over";
   if (!s.event) beginRound();
   showEvent();
   displayPace();
@@ -348,7 +356,7 @@ function profile(i) {
   const p = s.players[i];
   show(
     p.name,
-    `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
+    `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Borç ‧ ${money(debt(i))}<br>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
       (owned(i)
         .map(
           (k) =>
@@ -508,12 +516,12 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
-<p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>6. Banka ve görevler.</b> Bankadan 1.500 ₺ kredi çekebilir veya boş arsalarını ipotek edebilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -600,7 +608,8 @@ function charge(amount, to = -1) {
     value = (i) => propertyValue(i);
   for (const i of owned(s.id).sort((a, b) => value(a) - value(b))) {
     if (p.cash >= amount) break;
-    const proceeds = value(i) / 2;
+    const proceeds = s.liens?.[i] ? 0 : value(i) / 2;
+    if (s.liens) delete s.liens[i];
     p.cash += proceeds;
     s.owner[i] = -1;
     s.buildings[i] = [];
@@ -608,7 +617,12 @@ function charge(amount, to = -1) {
   }
   const paid = Math.min(amount, p.cash);
   p.cash -= paid;
-  if (to >= 0) s.players[to].cash += paid;
+  if (to >= 0) {
+    const owner = s.players[to];
+    owner.cash += paid;
+    owner.earned = (owner.earned || 0) + paid;
+    p.spent = (p.spent || 0) + paid;
+  }
   if (paid < amount) {
     p.out = true;
     s.pacts = s.pacts.filter((pair) => !pair.includes(s.id));
@@ -706,6 +720,10 @@ function resolve() {
       );
     });
   }
+  if (o >= 0 && s.liens?.[i])
+    return done(t.name, "Bu mülk ipotekli. Kira ödemiyorsun.", () =>
+      end(t.name + " ipotekli."),
+    );
   if (o >= 0 || ["tax", "jail"].includes(t.type)) {
     const cost =
       o >= 0
@@ -858,6 +876,7 @@ function next() {
   beep();
 }
 function results() {
+  if (!s.goals) assignGoals();
   const finished = s.phase === "over";
   s.phase = "over";
   const ids = s.players
@@ -876,21 +895,10 @@ function results() {
   show(
     winners.map((i) => s.players[i].name).join(" ve ") +
       (winners.length > 1 ? " berabere!" : " kazandı!"),
-    ids
-      .map(
-        (i) =>
-          "<p>" +
-          dot(i) +
-          " " +
-          s.players[i].name +
-          " · " +
-          money(worth(i)) +
-          "</p>",
-      )
-      .join(""),
+    standings(ids),
     [
       ["Tahtaya dön", close],
-      ...(room.playing ? [] : [["Yeni oyun", settings, true]]),
+      ...(room.playing ? [] : [["Yeni oyun", openHall, true]]),
     ],
     "gift",
   );
@@ -964,6 +972,8 @@ function endAction(msg, id = s.id, amount = null, related = -1) {
   beep(740);
 }
 $("#trade").onclick = lock(trade);
+$("#bank").onclick = lock(bank);
+$("#mission").onclick = lock(mission);
 setupTheme();
 $("#sound").innerHTML = line(sound ? "sound" : "mute");
 openHall();

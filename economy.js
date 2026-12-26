@@ -193,7 +193,9 @@ function showEvent() {
   }
 }
 function build(city) {
-  const list = owned(s.id).filter((i) => structures(i).length < 3);
+  const list = owned(s.id).filter(
+    (i) => !s.liens?.[i] && structures(i).length < 3,
+  );
   if (!list.length)
     return info(
       "Yapı kur",

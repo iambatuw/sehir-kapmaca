@@ -27,6 +27,7 @@ const broadcast = (data) =>
   room.seats.slice(1).forEach((x) => send(x.link, data));
 function exitRoom() {
   room.leaving = true;
+  room.stopRelay?.();
   room.peer?.destroy();
   location.reload();
 }
@@ -34,6 +35,7 @@ function roomError(message) {
   if (room.leaving || room.error) return;
   room.error = true;
   clearTimeout(room.timer);
+  room.stopRelay?.();
   room.peer?.destroy();
   show(
     "Oda bağlantısı",
@@ -57,26 +59,29 @@ function roomForm() {
   $("#network").innerHTML =
     `<p>2–6 kişi farklı bilgisayarlardan oynayabilir. Oda kur veya arkadaşının kodunu gir.</p>
  <label>Adın<input id="nickname" maxlength="14" placeholder="Oyuncu adı"></label>
- <label>Oda kodu<input id="joinCode" maxlength="6" placeholder="6 karakter"></label>
+ <label>Oda kodu<input id="joinCode" maxlength="14" placeholder="12 karakter"></label>
  <p id="roomHint" role="alert"></p>
  <button id="joinRoom" class="gold">Kodla katıl</button>
  <div class="hostOptions"><label>Oda kapasitesi<select id="capacity">${[2, 3, 4, 5, 6].map((n) => '<option value="' + n + '" ' + (n === 6 ? "selected" : "") + ">" + n + " kişi</option>").join("")}</select></label>
  <label>Oyun süresi<select id="roomLimit">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${s.limit === n ? "selected" : ""}>${n} tur</option>`).join("")}</select></label></div>
  <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"}</button>
- <small>Oda sahibi sekmesini açık tutmalı. Bağlantı doğrudan tarayıcılar arasında kurulur. Kodu yalnızca arkadaşlarınla paylaş.</small>`;
+ <small>Oda sahibi sekmesini açık tutmalı. Gerekirse şifreli aktarım kullanılır. Kodu yalnızca arkadaşlarınla paylaş.</small>`;
   $("#nickname").value = pref("onlineName") || "";
   $("#joinCode").oninput = (e) =>
-    (e.target.value = e.target.value.toUpperCase().trim());
+    (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ""));
+  $("#nickname").onkeydown = $("#joinCode").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.repeat) connectRoom($("#joinRoom").hidden);
+  };
   $("#joinRoom").onclick = () => connectRoom(false);
   $("#createRoom").onclick = () => connectRoom(true);
 }
 function connectRoom(host) {
   const name = cleanName($("#nickname").value);
-  const code = host ? codeOf(6) : $("#joinCode").value.trim().toUpperCase();
-  if (!name || !/^[A-Z2-9]{6}$/.test(code))
+  const code = host ? codeOf(12) : $("#joinCode").value.trim().toUpperCase();
+  if (!name || !/^[A-Z2-9]{12}$/.test(code))
     return ($("#roomHint").textContent = !name
       ? "Bir oyuncu adı yaz."
-      : "Altı karakterli oda kodunu kontrol et.");
+      : "12 karakterli oda kodunu kontrol et.");
   savePref("onlineName", name);
   room.seat = host ? 0 : -1;
   room.code = code;
@@ -84,7 +89,9 @@ function connectRoom(host) {
   room.limit = Number($("#roomLimit").value);
   show(
     "Bağlanıyor…",
-    "<p>Oda " + code + "</p>",
+    '<p id="linkStatus">' +
+      (host ? "Oda hazırlanıyor…" : "Oda sahibine bağlanılıyor…") +
+      "</p>",
     [["Vazgeç", exitRoom]],
     "",
     true,
@@ -92,51 +99,69 @@ function connectRoom(host) {
   room.timer = setTimeout(
     () =>
       roomError(
-        "Bağlantı zaman aşımına uğradı. Kodu ve ağ bağlantını kontrol et.",
+        host
+          ? "Oda açılamadı. Ağın WebSocket bağlantısına izin verdiğini kontrol et."
+          : "Oda yanıt vermedi. İkiniz de sayfayı yenileyip yeni davet bağlantısını kullanın. Oda sahibi sekmesini açık tutmalı.",
       ),
     24000,
   );
-  if (!window.Peer || !window.RTCPeerConnection)
-    return roomError(
-      "Bu tarayıcı çevrimiçi bağlantı kuramıyor. Güncel Chrome veya Firefox ile dene.",
-    );
-  const id = "sehir-kapmaca-v5-" + code;
-  let peer;
-  try {
-    peer = room.peer = new Peer(host ? id : undefined, { secure: true });
-  } catch {
-    return roomError(
-      "Tarayıcı çevrimiçi bağlantı başlatamadı. WebRTC erişimini kontrol et.",
-    );
+
+  let started = false,
+    fallback = false;
+  function hostReady() {
+    if (started || room.error || room.leaving) return;
+    started = true;
+    clearTimeout(room.timer);
+    room.seats = [{ name }];
+    lobby();
   }
-  peer.on("error", (e) => {
-    if (room.error || room.leaving) return;
-    if (e.type === "peer-unavailable")
-      return roomError("Bu kodla açık oda bulunamadı.");
-    if (e.type === "unavailable-id")
-      return roomError("Bu kod kullanımda. Yeni bir oda kurmayı dene.");
-    if (!host || !peer.open)
-      roomError("Odaya bağlanılamadı. Ağ bağlantını kontrol et.");
-  });
-  peer.on("disconnected", () => {
-    if (!peer.destroyed && !room.leaving && !room.error) peer.reconnect();
-  });
-  if (host) peer.on("connection", admit);
-  peer.once("open", () => {
-    if (host) {
-      clearTimeout(room.timer);
-      room.seats = [{ name }];
-      lobby();
-      return;
-    }
-    const c = (room.link = peer.connect(id, { reliable: true }));
-    c.on("open", () =>
+  function backup() {
+    if (host || fallback || started || room.error || room.leaving) return;
+    fallback = true;
+    room.peer?.destroy();
+    if ($("#linkStatus"))
+      $("#linkStatus").textContent =
+        "Doğrudan bağlantı kurulamadı. Şifreli aktarım deneniyor…";
+    relay(false, code, guestReady);
+  }
+  if (host) relay(true, code, hostReady);
+  else setTimeout(backup, 4500);
+  if (!window.Peer || !window.RTCPeerConnection) return backup();
+  const id = "sehir-kapmaca-v8-" + code;
+  try {
+    const peer = (room.peer = new Peer(host ? id : undefined, {
+      secure: true,
+    }));
+    peer.on("error", backup);
+    peer.on("disconnected", () => {
+      if (!peer.destroyed && !room.error && !room.leaving && !fallback)
+        peer.reconnect();
+    });
+    if (host) peer.on("connection", admit);
+    peer.once("open", () => {
+      if (host) return hostReady();
+      if (fallback) return;
+      const c = peer.connect(id, { reliable: true });
+      c.on("error", backup);
+      c.on("open", () => {
+        if (!fallback) guestReady(c);
+      });
+    });
+  } catch {
+    backup();
+  }
+  function guestReady(c) {
+    if (started || room.leaving || room.error) return;
+    started = true;
+    room.link = c;
+    const join = () =>
       send(c, {
         type: "join",
         name,
         token: sessionStorage.getItem("seat-" + code) || pref("seat-" + code),
-      }),
-    );
+      });
+    if (c.open) join();
+    else c.on("open", join);
     c.on("data", (raw) => {
       if (typeof raw !== "string" || raw.length > 200000) return;
       try {
@@ -176,7 +201,7 @@ function connectRoom(host) {
       ),
     );
     c.on("error", () => roomError("Odaya bağlantı kurulamadı."));
-  });
+  }
 }
 function admit(c) {
   let member;
@@ -197,27 +222,54 @@ function admit(c) {
       if (msg.type !== "join") return;
       const name = cleanName(msg.name);
       if (room.playing) {
-        member = room.seats.find(
-          (x) => x.token && x.token === msg.token && !x.link?.open,
-        );
+        member = room.seats.find((x) => x.token && x.token === msg.token);
         if (!member) return deny("started");
       } else {
+        const prior = room.seats.find((x) => x.token && x.token === msg.token);
+        if (prior) {
+          const stale = prior.link;
+          prior.link = null;
+          room.seats = room.seats.filter((x) => x !== prior);
+          stale?.close();
+        }
         if (room.seats.length >= room.capacity) return deny("full");
-        if (!name || room.seats.some((x) => x.name === name))
+        if (
+          !name ||
+          room.seats.some(
+            (x) =>
+              x.name.toLocaleLowerCase("tr-TR") ===
+              name.toLocaleLowerCase("tr-TR"),
+          )
+        )
           return deny("name");
         member = { name, token: codeOf(28) };
         room.seats.push(member);
       }
+      const previous = member.link;
       member.link = c;
+      if (previous && previous !== c) previous.close();
       send(c, {
         type: "welcome",
         seat: room.seats.indexOf(member),
         token: member.token,
       });
       if (room.playing) {
-        if (!busy) syncRoom();
-        else updatePresence();
+        if (!busy) {
+          if (!room.shared && modal.open) close();
+          syncRoom();
+        } else updatePresence();
       } else lobby();
+      return;
+    }
+    if (
+      c === member.link &&
+      room.playing &&
+      !busy &&
+      msg.type === "refresh" &&
+      msg.revision !== room.revision
+    ) {
+      if (!room.shared && modal.open) close();
+      syncRoom();
       return;
     }
     if (c === member.link && room.playing && msg.type === "choice")
@@ -252,13 +304,22 @@ function lobby(msg) {
   show(
     "Oyun odası",
     `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${msg.limit} tur · ${msg.names.length}/${msg.capacity} oyuncu</p>
- <button id="copyRoom" title="Kodu kopyala">${room.code}</button><small id="copyHint">Kodu kopyalamak için tıkla.</small>
+ <button id="copyRoom" title="Kodu kopyala">${room.code}</button><button class="gold" id="invite">Davet bağlantısını kopyala</button><small id="copyHint" role="status">Yalnızca kodu kopyalamak için koda tıkla.</small>
  ${msg.names.map((n, i) => "<p>" + portrait(i) + " " + n + (i === 0 ? " · Oda sahibi" : "") + (i === room.seat ? " (sen)" : "") + "</p>").join("")}
  <p>${room.seat ? "Oda sahibinin başlatması bekleniyor." : "Kodu arkadaşlarına gönder. Oyun boyunca bu sekmeyi açık tut."}</p>`,
     controls,
     "",
     true,
   );
+  $("#invite").onclick = async () => {
+    const url = location.href.split("#")[0] + "#oda=" + room.code;
+    try {
+      await navigator.clipboard.writeText(url);
+      $("#copyHint").textContent = "Davet bağlantısı kopyalandı.";
+    } catch {
+      $("#copyHint").textContent = url;
+    }
+  };
   $("#copyRoom").onclick = async () => {
     try {
       await navigator.clipboard.writeText(room.code);
@@ -333,6 +394,7 @@ function presence(missing) {
 function lockBoard() {
   const yours = s.id === room.seat;
   const blocked = !yours || room.waiting || room.missing?.length || busy;
+  $("#bank").disabled = !!blocked || s.phase === "over" || me().out;
   $("#roll").disabled = !!blocked && s.phase !== "over";
   for (const b of document.querySelectorAll("#actions button"))
     b.disabled = !!blocked || s.phase === "over" || me().out;
@@ -364,14 +426,22 @@ function syncRoom() {
   room.revision++;
   room.shared = modal.open && s.phase !== "over";
   if (!room.shared || s.auction || s.sale) room.path = [];
-  broadcast({
-    type: "state",
-    sentAt: Date.now(),
-    revision: room.revision,
-    map: local,
-    state: s,
-    path: room.path,
-  });
+  room.seats.slice(1).forEach((member, index) =>
+    send(member.link, {
+      type: "state",
+      sentAt: Date.now(),
+      revision: room.revision,
+      map: local,
+      state:
+        s.phase === "over"
+          ? s
+          : {
+              ...s,
+              goals: s.goals.map((task, i) => (i === index + 1 ? task : null)),
+            },
+      path: room.path,
+    }),
+  );
   updatePresence();
 }
 function receiveState(msg) {
@@ -473,7 +543,9 @@ async function act(seat, msg) {
   if (!step || typeof step.op !== "string") return;
   if (!room.shared && modal.open) close();
   if (room.shared && step.op !== "answer") return;
-  if (step.op === "roll") {
+  if (step.op === "bankOp" && !room.shared) {
+    transact(step.key);
+  } else if (step.op === "roll") {
     if (s.phase === "roll") {
       broadcast({ type: "rolling" });
       await roll();
@@ -495,7 +567,7 @@ function setupRooms() {
   const retry = sessionStorage.getItem("retryRoom");
   if (retry && !modal.open) {
     sessionStorage.removeItem("retryRoom");
-    $("#remote").click();
+    $(retry === "create" ? "#remote" : "#join").click();
     if (retry !== "create") $("#joinCode").value = retry;
     connectRoom(retry === "create");
   }

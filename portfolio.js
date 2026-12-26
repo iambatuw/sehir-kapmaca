@@ -1,0 +1,240 @@
+const tasks = [
+  ["Koleksiyoncu", "4 farklı mülk sahibi ol.", 4, (i) => owned(i).length],
+  [
+    "Mimar",
+    "Toplam 3 yapı inşa et ve elinde tut.",
+    3,
+    (i) => owned(i).flatMap(structures).length,
+  ],
+  [
+    "Kasa ustası",
+    "Borçlarını düştükten sonra 7.000 ₺ nakit tut.",
+    7000,
+    (i) => Math.max(0, s.players[i].cash - debt(i)),
+  ],
+  [
+    "Gezgin",
+    "3 farklı renk grubunda mülk edin.",
+    3,
+    (i) => new Set(owned(i).map((j) => tiles[j].group)).size,
+  ],
+  [
+    "Yatırımcı",
+    "Mülk ve yapılarının değeri 5.000 ₺ olsun.",
+    5000,
+    (i) => owned(i).reduce((v, j) => v + propertyValue(j), 0),
+  ],
+  [
+    "Girişimci",
+    "Aynı anda 2 farklı türde yapıya sahip ol.",
+    2,
+    (i) => new Set(owned(i).flatMap(structures)).size,
+  ],
+];
+function assignGoals() {
+  const bag = tasks.map((_, i) => i);
+  s.goals = s.players.map(
+    () =>
+      bag.splice(
+        crypto.getRandomValues(new Uint32Array(1))[0] % bag.length,
+        1,
+      )[0],
+  );
+}
+function debt(id) {
+  return (
+    (s.players[id].loan || 0) +
+    owned(id).reduce((a, i) => a + (s.liens?.[i] || 0), 0)
+  );
+}
+function goal(id) {
+  const [title, text, target, metric] = tasks[s.goals[id]],
+    value = metric(id);
+  return {
+    title,
+    text,
+    target,
+    value,
+    done: !s.players[id].out && value >= target,
+  };
+}
+function mission() {
+  const id = room.playing ? room.seat : s.id;
+  const reveal = () => {
+    const t = goal(id);
+    show(
+      t.title,
+      identity(id) +
+        "<p>" +
+        t.text +
+        '</p><progress class="goal" max="' +
+        t.target +
+        '" value="' +
+        t.value +
+        '"></progress><b>' +
+        t.value.toLocaleString("tr-TR") +
+        " / " +
+        t.target.toLocaleString("tr-TR") +
+        "</b><p>" +
+        (t.done ? "Şu an hedefi tutturuyorsun. " : "") +
+        "Maç bittiğinde koşulu sağlarsan servetine 1.000 ₺ eklenir.</p>",
+      [["Gizle", close, true]],
+    );
+  };
+  if (room.playing) return reveal();
+  show(
+    "Gizli görev",
+    identity(id) +
+      "<p>Ekrana yalnızca sen bakarken görevini aç. Sırayı vermeden önce gizle.</p>",
+    [
+      ["Vazgeç", close],
+      ["Görevimi göster", reveal, true],
+    ],
+  );
+}
+function bankOps() {
+  const p = me(),
+    list = [];
+  if (!p.loan)
+    list.push(["loan", 1500, "Kredi al", "Tek seferde 1.800 ₺ geri öde."]);
+  else list.push(["pay", -p.loan, "Krediyi kapat", "Borcu tamamen öde."]);
+  for (const i of owned(s.id)) {
+    const lien = s.liens?.[i],
+      price = tiles[i].price / 2;
+    if (lien)
+      list.push([
+        "free" + i,
+        -lien,
+        tiles[i].name,
+        "İpoteği kaldır ve yeniden kira kazan.",
+        i,
+      ]);
+    else if (!structures(i).length)
+      list.push([
+        "pledge" + i,
+        price,
+        tiles[i].name,
+        "İpotek koy · Kaldırma bedeli " + money(Math.round(price * 1.1)),
+        i,
+      ]);
+  }
+  return list;
+}
+function transact(op) {
+  const item = bankOps().find((x) => x[0] === op);
+  if (
+    !item ||
+    me().cash + item[1] < 0 ||
+    me().out ||
+    !["roll", "end"].includes(s.phase)
+  )
+    return;
+  const [, amount, label, , i] = item;
+  if (i === undefined) me().loan = amount > 0 ? 1800 : 0;
+  else {
+    s.liens ??= {};
+    if (amount > 0) s.liens[i] = Math.round(amount * 1.1);
+    else delete s.liens[i];
+  }
+  me().cash += amount;
+  endAction("Banka · " + label, s.id, amount);
+}
+function bank() {
+  const options = bankOps();
+  show(
+    "Banka",
+    identity(s.id) +
+      '<div class="metrics"><div>Nakit<b>' +
+      money(me().cash) +
+      "</b></div><div>Toplam borç<b>" +
+      money(debt(s.id)) +
+      "</b></div></div><p>Kalan borç servetinden düşülür. Sadece boş arsaları ipotek edebilirsin. İpotekli mülk kira getirmez, takas edilemez ve üzerine yapı kurulamaz.</p>" +
+      options
+        .map(
+          ([, amount, title, desc]) =>
+            '<button class="operation" ' +
+            (me().cash + amount < 0 ? "disabled" : "") +
+            "><span>" +
+            title +
+            "<small>" +
+            desc +
+            "</small></span><b>" +
+            (amount > 0 ? "+" : "") +
+            money(amount) +
+            "</b></button>",
+        )
+        .join(""),
+  );
+  modal.querySelectorAll(".operation").forEach(
+    (b, j) =>
+      (b.onclick = () => {
+        const [key, amount, title, desc] = options[j];
+        show(
+          title,
+          "<p>" +
+            desc +
+            "</p><p>İşlem sonrası nakit <b>" +
+            money(me().cash + amount) +
+            "</b></p>",
+          [
+            ["Geri", bank],
+            [
+              "Onayla",
+              () => {
+                if (!room.playing) return transact(key);
+                close();
+                const msg = {
+                  type: "choice",
+                  step: { op: "bankOp", key },
+                  revision: room.revision,
+                };
+                if (!room.seat) return act(0, msg);
+                room.waiting = true;
+                lockBoard();
+                send(room.link, msg);
+              },
+              true,
+            ],
+          ],
+        );
+      }),
+  );
+}
+function standings(ids) {
+  const order = ids.concat(s.players.flatMap((p, i) => (p.out ? [i] : [])));
+  return order
+    .map((i, j) => {
+      const p = s.players[i],
+        t = goal(i);
+      return (
+        '<details class="score" ' +
+        (!j ? "open" : "") +
+        "><summary>" +
+        identity(i) +
+        "<b>" +
+        (p.out ? "İflas" : money(worth(i))) +
+        "</b></summary><p>" +
+        owned(i).length +
+        " mülk · " +
+        owned(i).flatMap(structures).length +
+        " yapı · " +
+        (p.wins || 0) +
+        " ihale</p><p>Nakit " +
+        money(p.cash) +
+        " · Borç " +
+        money(debt(i)) +
+        "<br>Alınan kira " +
+        money(p.earned || 0) +
+        " · Ödenen kira " +
+        money(p.spent || 0) +
+        "</p><b>" +
+        t.title +
+        " · " +
+        (t.done ? "+1.000 ₺" : "Tamamlanmadı") +
+        "</b><small>" +
+        t.text +
+        "</small></details>"
+      );
+    })
+    .join("");
+}

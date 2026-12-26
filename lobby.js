@@ -35,12 +35,14 @@ function openHall() {
     $("#cover").src = local ? "tekirdag.png" : "city.png";
     $("#cover").alt = (local ? "Tekirdağ" : "İstanbul") + " · Şehir Kapmaca";
     $("#resume").hidden =
+      $("#entry").hidden ||
       !(
         s.started ||
         s.round > 1 ||
         s.phase !== "roll" ||
         s.players.some((p) => p.pos)
-      ) || s.phase === "over";
+      ) ||
+      s.phase === "over";
     $("#resume").textContent =
       "Devam et · " + s.players.length + " kişi · " + s.round + ". tur";
     $("#startLocal").textContent = $("#resume").hidden
@@ -70,16 +72,53 @@ function openHall() {
     }
   }
   refreshMap();
-  $("#same").onclick = () => mode(false);
-  $("#remote").onclick = () => mode(true);
-  function mode(online) {
-    $("#same").setAttribute("aria-pressed", !online);
-    $("#remote").setAttribute("aria-pressed", online);
-    $("#localForm").hidden = online;
-    $("#network").hidden = !online;
-    if (online && !$("#nickname")) roomForm();
+
+  function mode(kind) {
+    const hosting = kind === "remote",
+      joining = kind === "join";
+    $("#entry").hidden = !!kind;
+    $("#backline").hidden = !kind;
+    $("#modeTitle").textContent = hosting
+      ? "Oda kur"
+      : joining
+        ? "Odaya katıl"
+        : "Tek bilgisayar";
+    $("#localForm").hidden = kind !== "same";
+    $("#network").hidden = !(hosting || joining);
+    $(".chooseMap").hidden = joining;
+    $("#resume").hidden = !!kind;
+    if (!kind) refreshMap();
+    if (hosting || joining) {
+      if (!$("#nickname")) roomForm();
+      $("#joinCode").parentElement.hidden = hosting;
+      $("#joinRoom").hidden = hosting;
+      $(".hostOptions").hidden = joining;
+      $("#createRoom").hidden = joining;
+      $("#roomHint").textContent = "";
+      $("#network p").textContent = hosting
+        ? "Haritayı, kişi sınırını ve tur sayısını seç. En az iki kişiyle başlayabilirsin."
+        : "Adını yaz ve davet kodunu kontrol et. Haritayı oda sahibi seçer.";
+    }
   }
-  mode(false);
+  for (const kind of ["same", "remote", "join"])
+    $("#" + kind).onclick = () => mode(kind);
+  $("#back").onclick = () => mode("");
+  mode("");
+  window.onhashchange = () => {
+    if (
+      !room.playing &&
+      !modal.open &&
+      !$("#hall").hidden &&
+      location.hash.startsWith("#oda=")
+    )
+      openHall();
+  };
+  const invite = location.hash.match(/^#oda=([A-Z2-9]{12})$/i);
+  if (invite) {
+    mode("join");
+    $("#joinCode").value = invite[1].toUpperCase();
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   $("#resume").onclick = () => playLocal();
   $("#startLocal").onclick = () => {
     const players = inputs
@@ -92,7 +131,11 @@ function openHall() {
       return;
     }
     if (
-      !$("#resume").hidden &&
+      s.phase !== "over" &&
+      (s.started ||
+        s.round > 1 ||
+        s.phase !== "roll" ||
+        s.players.some((p) => p.pos)) &&
       !confirm(
         "Bu haritadaki kayıtlı oyunun yerine yeni bir oyun başlatılsın mı?",
       )

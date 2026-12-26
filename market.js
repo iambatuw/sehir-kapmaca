@@ -13,6 +13,7 @@ function trade() {
     return `<div class="side"><b>${title(d)}</b><small>Nakit · ${money(p.cash)}</small>
  <div class="assets">${
    owned(d.id)
+     .filter((i) => !s.liens?.[i])
      .map(
        (i) =>
          `<label style="--stripe:${bands[tiles[i].group]}"><input type="checkbox" value="${i}" ${d.ids.includes(i) ? "checked" : ""}><span>${tiles[i].name}<small>${money(propertyValue(i))} · ${summary(i)}</small></span></label>`,
@@ -146,6 +147,7 @@ function finishSale(a) {
     leader >= 0 && s.owner[i] === -1 && s.players[leader].cash >= bid;
   if (sold) {
     s.owner[i] = leader;
+    s.players[leader].wins = (s.players[leader].wins || 0) + 1;
     s.players[leader].cash -= bid;
   }
   s.sale = { i, leader: sold ? leader : -1, bid: sold ? bid : 0 };

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
-  <link rel="stylesheet" href="style.css?v=7.0" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
@@ -35,10 +35,27 @@
         </div>
       </div>
       <div class="tableForm">
-        <h2>Oyun lobisi</h2>
-        <div class="modes">
-          <button id="same" aria-pressed="true">Tek bilgisayar</button
-          ><button id="remote" aria-pressed="false">Çevrimiçi</button>
+        <div id="entry">
+          <h2>Nasıl oynayacaksın?</h2>
+          <button id="same">
+            <span
+              >Tek bilgisayarda oyna<small
+                >2–6 kişi sırayla zar atın</small
+              ></span
+            >›
+          </button>
+          <button id="remote" class="gold">
+            <span>Oda kur<small>Arkadaşlarını bağlantıyla davet et</small></span
+            >›
+          </button>
+          <button id="join">
+            <span>Odaya katıl<small>Arkadaşından gelen kodu gir</small></span
+            >›
+          </button>
+        </div>
+        <div id="backline">
+          <button id="back">‹ Geri</button>
+          <h2 id="modeTitle"></h2>
         </div>
         <div id="localForm">
           <fieldset class="count">
@@ -49,8 +66,8 @@
           <label class="length">Tur sayısı<select id="rounds"></select></label>
           <p role="alert" id="tableError"></p>
           <button class="gold" id="startLocal">Oyunu başlat</button>
-          <button id="resume" hidden></button>
         </div>
+        <button id="resume" hidden></button>
         <div id="network" hidden></div>
       </div>
     </section>
@@ -78,18 +95,26 @@
           <button id="trade">Ticaret</button><button id="build">İnşa et</button
           ><button id="pact"></button><button id="break">Yıkım</button>
         </div>
+        <div id="personal">
+          <button id="bank">Banka</button
+          ><button id="mission">Gizli görevim</button>
+        </div>
       </section>
       <span class="sr" id="announce" aria-live="polite"></span>
     </aside>
   </main>
   <dialog aria-labelledby="title"></dialog>
-  <script src="art.js?v=7.0"></script>
-  <script src="market.js?v=7.0"></script>
-  <script src="economy.js?v=7.0"></script>
-  <script src="night.js?v=7.0"></script>
-  <script src="peerjs.min.js?v=7.0"></script>
-  <script src="rooms.js?v=7.0"></script>
-  <script src="journal.js?v=7.0"></script>
-  <script src="lobby.js?v=7.0"></script>
-  <script src="game.js?v=7.0"></script>
+  <script src="art.js?v=8"></script>
+  <script src="market.js?v=8"></script>
+  <script src="economy.js?v=8"></script>
+  <script src="night.js?v=8"></script>
+  <script src="peerjs.min.js?v=8"></script>
+  <script src="mqtt.min.js"></script>
+  <script src="nacl-fast.min.js"></script>
+  <script src="relay.js?v=8"></script>
+  <script src="rooms.js?v=8"></script>
+  <script src="journal.js?v=8"></script>
+  <script src="lobby.js?v=8"></script>
+  <script src="portfolio.js?v=8"></script>
+  <script src="game.js?v=8"></script>
 </html>

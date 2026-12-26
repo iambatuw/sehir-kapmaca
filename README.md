@@ -8,12 +8,20 @@ Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyu
 
 ## Çevrimiçi oda
 
-1. Oda sahibi haritayı seçip **Çevrimiçi** menüsünden adını yazar ve **Oda kur** düğmesine basar. Oda kapasitesi ve tur sayısı bu ekrandan seçilir. En az iki katılımcıyla başlayabilirsiniz.
-2. Altı karakterlik koda tıklayarak kopyalayın. Yalnızca arkadaşlarınıza gönderin. Diğer oyuncular aynı siteyi açar, **Çevrimiçi** menüsüne adlarını ve kodu yazar, **Kodla katıl** seçeneğini kullanır.
+1. **Oda kur** seçeneğinden adınızı, haritayı, kişi sınırını ve tur sayısını seçin.
+2. **Davet bağlantısını kopyala** ile arkadaşlarınıza özel davet gönderin. Bağlantı katılım ekranını kod doldurulmuş şekilde açar. Alternatif olarak **Odaya katıl** ile 12 karakterlik kod girilebilir.
 3. Herkes geldiğinde oda sahibi **Oyunu başlat** düğmesine basar. Sıra veya karar kimdeyse onun ekranından işlem yapılır. Çevrimiçi maçta ödemeler onaylıdır.
 4. Oda sahibi sekmesini açık tutmalıdır. Konuk koparsa maç bekler. Konuk aynı tarayıcı profilinden aynı kodla tekrar katılabilir. Oda sahibi ayrılırsa çevrimiçi maç biter. Yerel kayıtlar korunur.
 
 Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'in genel sinyal hizmeti kullanılır. Arkadaşlar arasında doğrudan ağ bağlantısı IP adreslerini karşılıklı görünür kılabilir. Kısıtlı ağlarda bağlantı kurulamayabilir. Oyun durumu oda sahibinin tarayıcısında yönetilir. Ayrı bir oyun sunucusu veya çevrimiçi kayıt yoktur. Lisans için PeerJS-LICENSE.txt dosyasına bakın.
+
+Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel WebSocket hizmetlerini dener. Oda kurarken iki aktarım kanalına da bağlanılır. Oda daveti keşif mesajlarını korur. Aktarılan oyun mesajları tarayıcıda TweetNaCl ile bağlantı başına şifrelenir. Aracılar bağlantı bilgilerini ve mesaj boyutunu görebilir. Oda davetini gizli tutun. Bu hizmetler kesintisiz çalışma garantisi vermez. Lisanslar mqtt-license.md ve nacl-license.txt dosyalarında.
+
+## Banka ve gizli görevler
+
+- Tek açık kredi 1.500 ₺ nakit verir. Geri ödeme 1.800 ₺. Boş arsalar liste fiyatının yarısına ipotek edilir. Kaldırma bedeli alınan tutarın %110’udur. İpotek süresince kira, inşaat ve ticaret durur. Ödenmemiş borçlar net servetten düşülür.
+- Her oyuncunun ayrı bir görevi vardır. Tek bilgisayarda görevini açmadan önce ekranı diğerlerinden sakla. Çevrimiçi maçlarda oda sahibinin tarayıcısı hakemdir ve tüm görevleri tutar. Konuklara maç bitene kadar yalnızca kendi görevleri gönderilir.
+- Hedefi maç sonunda sağlayan oyuncunun puanına 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak görev, kira, yapı, ihale ve borç bilgilerini görebilirsin.
 
 ## Sürpriz ihale
 
