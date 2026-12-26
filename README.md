@@ -2,9 +2,22 @@
 
 [Tarayıcıda oyna](https://iambatuw.github.io/sehir-kapmaca/)
 
-Dört kişinin aynı bilgisayarda sırayla oynadığı Türkçe şehir ticareti oyunu.
+Tek bilgisayarda dört kişi veya çevrimiçi 2–4 kişi için Türkçe şehir ticareti oyunu.
 
 **Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Sağ üstteki ayarlardan isimleri değiştirin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
+
+## Çevrimiçi oda
+
+1. Oda sahibi haritayı seçip **Çevrimiçi** menüsünden adını yazar ve **Oda kur** düğmesine basar. Mevcut haritanın tur sınırı kullanılır.
+2. Altı karakterlik koda tıklayarak kopyalayın. Yalnızca arkadaşlarınıza gönderin. Diğer oyuncular aynı siteyi açar, **Çevrimiçi** menüsüne adlarını ve kodu yazar, **Kodla katıl** seçeneğini kullanır.
+3. Herkes geldiğinde oda sahibi **Oyunu başlat** düğmesine basar. Sıra veya karar kimdeyse onun ekranından işlem yapılır. Çevrimiçi maçta ödemeler onaylıdır.
+4. Oda sahibi sekmesini açık tutmalıdır. Konuk koparsa maç bekler. Konuk aynı tarayıcı profilinden aynı kodla tekrar katılabilir. Oda sahibi ayrılırsa çevrimiçi maç biter. Yerel kayıtlar korunur.
+
+Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'in genel sinyal hizmeti kullanılır. Arkadaşlar arasında doğrudan ağ bağlantısı IP adreslerini karşılıklı görünür kılabilir. Kısıtlı ağlarda bağlantı kurulamayabilir. Oyun durumu oda sahibinin tarayıcısında yönetilir. Ayrı bir oyun sunucusu veya çevrimiçi kayıt yoktur. Lisans için PeerJS-LICENSE.txt dosyasına bakın.
+
+## Sürpriz ihale
+
+İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. Başlangıç fiyatı 100 ₺. Kazanan son teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
 
 ## Haritalar ve hız
 
@@ -50,6 +63,6 @@ Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan
 3. **Deploy from a branch** seçeneğini, ardından **main** ve **/ (root)** konumunu seçip kaydedin.
 4. Yayın tamamlandığında Pages bölümünde görünen adresi açın.
 
-Dosya yolları görecelidir. Derleme, sunucu veya API anahtarı gerekmez. Adresi paylaşmak çevrimiçi çok oyunculu bir oturum oluşturmaz.
+Dosya yolları görecelidir. Derleme, sunucu veya API anahtarı gerekmez. Çevrimiçi maç için bağlantıyla birlikte oda kodunu paylaşın.
 
 Nunito yazı tipi SIL Open Font License ile dağıtılır. Lisans metni `Nunito-LICENSE.txt` içindedir.

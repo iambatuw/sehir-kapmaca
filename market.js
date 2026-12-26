@@ -32,11 +32,13 @@ function trade() {
         ["Teklif et", () => review(author), true],
       ],
     );
+    modal.dataset.actor = deal[author].id;
     modal.classList.add("market");
     $("#partner").onchange = () => {
       target = +$("#partner").value;
       reset();
       edit();
+      if (room.playing) decorateDialog();
     };
     function update() {
       let error = "";
@@ -104,6 +106,7 @@ function trade() {
       "",
       true,
     );
+    modal.dataset.actor = to.id;
     modal.classList.add("market");
   }
   edit();
@@ -117,11 +120,13 @@ function auction(i) {
   let bid = 0,
     leader = -1,
     turn = s.id;
-  function cycle() {
+  if (s.auction) ({ bidders, bid, leader, turn } = s.auction);
+  function cycle(resume = false) {
     bidders = bidders.filter(
       (id) => id !== leader && s.players[id].cash >= bid + 100,
     );
     if (!bidders.length) {
+      delete s.auction;
       if (leader < 0) return end(name + " için teklif gelmedi.");
       s.owner[i] = leader;
       s.players[leader].cash -= bid;
@@ -133,9 +138,12 @@ function auction(i) {
           money(bid),
       );
     }
-    do {
-      turn = (turn + 1) % 4;
-    } while (!bidders.includes(turn));
+    if (!resume)
+      do {
+        turn = (turn + 1) % s.players.length;
+      } while (!bidders.includes(turn));
+    s.auction = { i, bidders, bid, leader, turn };
+    render();
     const p = s.players[turn];
     show(
       name + " ihalesi",
@@ -163,6 +171,7 @@ function auction(i) {
       "",
       true,
     );
+    modal.dataset.actor = turn;
   }
-  cycle();
+  cycle(!!s.auction);
 }

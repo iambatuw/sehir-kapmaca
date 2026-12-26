@@ -1164,3 +1164,109 @@ body.dark.coast {
     padding-block: 4px;
   }
 }
+#online {
+  background: #bff4de;
+  color: #13243c;
+  padding-inline: 13px;
+}
+.dark #online {
+  background: #246256;
+  color: #eafff6;
+}
+#copyRoom {
+  font-size: 28px;
+  letter-spacing: 0.2em;
+  background: #ffcf54;
+  color: #13243c;
+  margin-bottom: 10px;
+}
+#joinCode {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+#roomHint,
+#connection {
+  color: #9c3424;
+  font-size: 14px;
+}
+.dark :is(#roomHint, #connection) {
+  color: #ffb7a4;
+}
+#joinRoom,
+#createRoom {
+  margin-bottom: 8px;
+}
+.netnote {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #8898b5;
+  font-size: 15px;
+}
+.netnote button {
+  width: auto;
+  margin: 0;
+  font-size: 13px;
+  padding: 4px 9px;
+}
+dialog [inert] button {
+  opacity: 0.55;
+}
+.self b:after {
+  content: " (sen)";
+  font-size: 0.78em;
+}
+.connected #players {
+  min-height: 0;
+}
+.connected #maps button {
+  opacity: 1;
+}
+@media (max-width: 1120px) {
+  nav {
+    gap: 6px;
+  }
+  #rules {
+    font-size: 0;
+    padding: 7px;
+  }
+  #rules svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 940px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 9px;
+  }
+  #maps {
+    order: 6;
+    width: 100%;
+  }
+  #maps button {
+    flex: 1;
+  }
+}
+@media (max-width: 650px) {
+  #online {
+    order: 5;
+    flex: 1;
+  }
+  #maps {
+    width: auto;
+    flex: 2;
+  }
+  #maps button {
+    padding-inline: 8px;
+  }
+  nav {
+    justify-content: center;
+  }
+  h1 {
+    min-width: 40%;
+  }
+}

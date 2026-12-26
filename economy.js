@@ -321,6 +321,7 @@ function pact() {
             "",
             true,
           );
+          modal.dataset.actor = id;
         },
         true,
       ],

@@ -7,7 +7,7 @@ const labels = {
   gift: "İkramiye",
   tax: "Vergi",
   jail: "Hapis",
-  park: "Mola",
+  park: "İhale",
   hammer: "Yıkım",
 };
 function pref(key) {
@@ -26,7 +26,7 @@ const region =
   pref("region") === "istanbul" || (!pref("region") && pref("sehir-kapmaca-v1"))
     ? "istanbul"
     : "tekirdag";
-const local = region === "tekirdag";
+let local = region === "tekirdag";
 document.body.classList.toggle("coast", local);
 for (const id of ["istanbul", "tekirdag"]) {
   const b = $("#" + id);
@@ -39,13 +39,15 @@ for (const id of ["istanbul", "tekirdag"]) {
     }
   }
 }
-const names = local
-  ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik hammer Çorlu Tekirdağ".split(
-      " ",
-    )
-  : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla hammer İstanbul Çanakkale".split(
-      " ",
-    );
+const mapNames = (local) =>
+  local
+    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik hammer Çorlu Tekirdağ".split(
+        " ",
+      )
+    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla hammer İstanbul Çanakkale".split(
+        " ",
+      );
+const names = mapNames(local);
 const bands = [
   "#ff7374",
   "#ffac46",
@@ -211,7 +213,7 @@ function render() {
   showEvent();
   displayPace();
   try {
-    localStorage.setItem(key, JSON.stringify(s));
+    if (!room.playing) localStorage.setItem(key, JSON.stringify(s));
   } catch {}
   board();
   dice();
@@ -267,6 +269,7 @@ function show(
   icon = "",
   forced = false,
 ) {
+  modal.dataset.actor = s.id;
   modal.className = icon === "chance" ? "card" : "";
   modal.innerHTML =
     (icons[icon] || "") +
@@ -305,7 +308,7 @@ function profile(i) {
         .join("") || "Henüz şehir yok."),
     [
       ["Kapat", close],
-      ["İsimleri düzenle", settings, true],
+      ...(room.playing ? [] : [["İsimleri düzenle", settings, true]]),
     ],
   );
 }
@@ -314,7 +317,7 @@ const special = {
   chance: "Bir sürpriz kartı çekersin.",
   gift: "Bankadan 1.000 ₺ alırsın.",
   tax: "Bankaya 500 ₺ ödersin.",
-  park: "Piknik molası! Masraf yok.",
+  park: "Rastgele bir boş mülk açık artırmaya çıkar. Herkes sırayla teklif verebilir.",
   hammer: "Bir yıkım hakkı kazanırsın.",
   jail: "Çıkmak için 400 ₺ ödersin.",
 };
@@ -324,7 +327,12 @@ function detail(i) {
   if (t.type)
     return show(t.name, "<p>" + special[t.type] + "</p>", undefined, t.type);
   const buttons = [["Kapat", close]];
-  if (o === s.id && s.phase !== "over" && structures(i).length < 3)
+  if (
+    !room.playing &&
+    o === s.id &&
+    s.phase !== "over" &&
+    structures(i).length < 3
+  )
     buttons.push(["İnşa et", () => build(i), true]);
   show(
     t.name,
@@ -402,7 +410,7 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Dört kişi aynı ekrandan sırayla oynar. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p>Aynı ekranda dört kişi oynar. Çevrimiçi menüsünden 2–4 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk açık artırmaya çıkar. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. İhalede herkes sırayla en az 100 ₺ artırır ya da çekilir. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
@@ -410,7 +418,7 @@ $("#rules").onclick = () =>
 <p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
-const cards = [
+const mapCards = (local) => [
   ...(local
     ? [
         [
@@ -491,6 +499,7 @@ const cards = [
     1,
   ],
 ];
+let cards = mapCards(local);
 function charge(amount, to = -1) {
   const p = me(),
     value = (i) => propertyValue(i);
@@ -551,6 +560,29 @@ function resolve() {
     );
   }
   if (!t.type && o === s.id) return end(t.name + " senin. Kira yok!");
+  if (t.type === "park" || (t.type === "chance" && s.lot !== undefined)) {
+    if (s.lot == null)
+      return done(
+        "İhale kapandı",
+        "Satılık mülk kalmadı. Banka herkese açık yeni bir ihale düzenleyemedi.",
+        () => end("İhale için boş mülk yok."),
+        "park",
+      );
+    const lot = s.lot;
+    return show(
+      "Sürpriz ihale",
+      "<p>Bankanın kurasından <b>" +
+        tiles[lot].name +
+        "</b> çıktı!</p>" +
+        specialty(lot) +
+        "<p>Liste fiyatı " +
+        money(tiles[lot].price) +
+        " · Açılış 100 ₺</p>",
+      [["İhaleyi başlat", () => auction(lot), true]],
+      "park",
+      true,
+    );
+  }
   if (t.type === "chance") {
     const [title, text, cash, rights = 0] = cards[s.card];
     return done(title, text, () => {
@@ -577,7 +609,7 @@ function resolve() {
         ? s.players[o].name +
           (allied(s.id, o) ? " için ittifak kirası" : " için kira")
         : t.name;
-    if (factor() >= 2 && p.cash >= cost) {
+    if (!room.playing && factor() >= 2 && p.cash >= cost) {
       charge(cost, o);
       return end(p.name + " · " + reason + " −" + money(cost));
     }
@@ -681,12 +713,22 @@ async function roll() {
   log(p.name + " " + steps + " attı. Durak: " + tiles[p.pos].name);
   s.phase = "land";
   s.card = random(cards.length);
+  delete s.lot;
+  if (
+    tiles[p.pos].type === "park" ||
+    (tiles[p.pos].type === "chance" && random(4) === 0)
+  ) {
+    const lots = tiles.flatMap((t, i) =>
+      !t.type && s.owner[i] === -1 ? [i] : [],
+    );
+    s.lot = lots.length ? lots[random(lots.length)] : null;
+  }
   render();
   resolve();
 }
 function next() {
   do {
-    s.id = (s.id + 1) % 4;
+    s.id = (s.id + 1) % s.players.length;
     if (s.id === 0) {
       if (s.round >= s.limit) return results();
       s.round++;
@@ -700,7 +742,8 @@ function next() {
 function results() {
   s.phase = "over";
   render();
-  const ids = [0, 1, 2, 3]
+  const ids = s.players
+    .map((_, i) => i)
     .filter((i) => !s.players[i].out)
     .sort((a, b) => worth(b) - worth(a));
   const winners = ids.filter((i) => worth(i) === worth(ids[0]));
@@ -721,7 +764,7 @@ function results() {
       .join(""),
     [
       ["Tahtaya dön", close],
-      ["Yeni oyun", settings, true],
+      ...(room.playing ? [] : [["Yeni oyun", settings, true]]),
     ],
     "gift",
   );
@@ -799,6 +842,8 @@ function endAction(msg) {
 }
 $("#trade").onclick = lock(trade);
 setupTheme();
+setupRooms();
 render();
-if (s.phase === "land") resolve();
+if (s.auction) auction(s.auction.i);
+else if (s.phase === "land") resolve();
 if (s.phase === "over") results();
