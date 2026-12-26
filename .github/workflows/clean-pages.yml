@@ -1,0 +1,42 @@
+name: Keep latest Pages deployment
+on:
+  workflow_run:
+    workflows: ["pages build and deployment", "pages-build-deployment"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  deployments: write
+
+concurrency: pages-deployment-cleanup
+jobs:
+  cleanup:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo
+            const api = github.rest.repos
+            const deployments = await github.paginate(api.listDeployments, {
+              ...repo, environment: 'github-pages', per_page: 100
+            })
+            const state = async d => (await api.listDeploymentStatuses({
+              ...repo, deployment_id: d.id, per_page: 1
+            })).data[0]?.state
+            // GitHub lists deployments newest first. Never delete the live release.
+            for (const d of deployments) {
+              if (await state(d) === 'success') {
+                core.info('Keeping ' + d.id)
+                for (const old of deployments) {
+                  if (old.id === d.id || old.created_at > d.created_at) continue
+                  if (!['inactive','failure','error'].includes(await state(old))) continue
+                  await api.deleteDeployment({ ...repo, deployment_id: old.id })
+                  core.info('Removed ' + old.id)
+                }
+                return
+              }
+            }
+            core.warning('No successful deployment found. Nothing removed.')

@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
@@ -65,7 +65,7 @@
           <div class="rename" id="seating"></div>
           <label class="length">Tur sayısı<select id="rounds"></select></label>
           <small class="aim"
-            >Üç renk grubundaki tüm mülkleri topla ve kazan.</small
+            >3 renk grubunu tamamla veya 4 tatil bölgesini topla.</small
           >
           <p role="alert" id="tableError"></p>
           <button class="gold" id="startLocal">Oyunu başlat</button>
@@ -80,13 +80,14 @@
       <div id="scene">
         <div id="night"></div>
         <div id="throw"></div>
+        <div hidden role="status" id="roundNotice"></div>
         <button id="event"></button>
       </div>
     </section>
     <aside>
       <section id="roster">
         <h2>Oyuncular <span id="round"></span></h2>
-        <div id="target">Hedef · 3 renk grubunu tamamla</div>
+        <div id="target">Hedef · 3 renk grubu veya 4 tatil bölgesi</div>
         <div id="players"></div>
       </section>
       <section id="controls">
@@ -115,17 +116,17 @@
     </aside>
   </main>
   <dialog aria-labelledby="title"></dialog>
-  <script src="art.js?v=10"></script>
-  <script src="market.js?v=10"></script>
-  <script src="economy.js?v=10"></script>
-  <script src="night.js?v=10"></script>
-  <script src="peerjs.min.js?v=10"></script>
+  <script src="art.js?v=11"></script>
+  <script src="market.js?v=11"></script>
+  <script src="economy.js?v=11"></script>
+  <script src="night.js?v=11"></script>
+  <script src="peerjs.min.js?v=11"></script>
   <script src="mqtt.min.js"></script>
   <script src="nacl-fast.min.js"></script>
-  <script src="relay.js?v=10"></script>
-  <script src="rooms.js?v=10"></script>
-  <script src="journal.js?v=10"></script>
-  <script src="lobby.js?v=10"></script>
-  <script src="portfolio.js?v=10"></script>
-  <script src="game.js?v=10"></script>
+  <script src="relay.js?v=11"></script>
+  <script src="rooms.js?v=11"></script>
+  <script src="journal.js?v=11"></script>
+  <script src="lobby.js?v=11"></script>
+  <script src="portfolio.js?v=11"></script>
+  <script src="game.js?v=11"></script>
 </html>

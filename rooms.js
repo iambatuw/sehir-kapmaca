@@ -127,7 +127,7 @@ function connectRoom(host) {
   if (host) relay(true, code, hostReady);
   else setTimeout(backup, 4500);
   if (!window.Peer || !window.RTCPeerConnection) return backup();
-  const id = "sehir-kapmaca-v10-" + code;
+  const id = "sehir-kapmaca-v11-" + code;
   try {
     const peer = (room.peer = new Peer(host ? id : undefined, {
       secure: true,
@@ -303,7 +303,7 @@ function lobby(msg) {
     controls.push(["Oyunu başlat", startMatch, true]);
   show(
     "Oyun odası",
-    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${roundLabel(msg.limit)} · ${msg.names.length}/${msg.capacity} oyuncu</p><small>Üç renk grubunu tamamlayan kazanır.</small>
+    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${roundLabel(msg.limit)} · ${msg.names.length}/${msg.capacity} oyuncu</p><small>3 renk grubunu veya 4 tatil bölgesini topla.</small>
  <button id="copyRoom" title="Kodu kopyala">${room.code}</button><button class="gold" id="invite">Davet bağlantısını kopyala</button><small id="copyHint" role="status">Yalnızca kodu kopyalamak için koda tıkla.</small>
  ${msg.names.map((n, i) => "<p>" + portrait(i) + " " + n + (i === 0 ? " · Oda sahibi" : "") + (i === room.seat ? " (sen)" : "") + "</p>").join("")}
  <p>${room.seat ? "Oda sahibinin başlatması bekleniyor." : "Kodu arkadaşlarına gönder. Oyun boyunca bu sekmeyi açık tut."}</p>`,

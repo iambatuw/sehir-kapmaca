@@ -50,9 +50,11 @@ function buildingValues(i) {
 const propertyValue = (i) =>
   tiles[i].price + buildingValues(i).reduce((sum, v) => sum + v, 0);
 const summary = (i) =>
-  structures(i)
-    .map((k) => projects[k].name)
-    .join(" · ") || "Boş arsa";
+  tiles[i].resort
+    ? "Tatil bölgesi"
+    : structures(i)
+        .map((k) => projects[k].name)
+        .join(" · ") || "Boş arsa";
 const allied = (a, b) =>
   b >= 0 &&
   s.pacts.some((pair) => pair.includes(a) && pair.includes(b) && a !== b);
@@ -63,6 +65,21 @@ const pactIcon = () =>
     '<path stroke="currentColor" stroke-width="6" d="M35 22l4-4a12 12 0 0 1 17 17L45 46a12 12 0 0 1-17-17m1 13-4 4A12 12 0 0 1 8 29l11-11a12 12 0 0 1 17 17"/>',
   );
 const happenings = {
+  rates: [
+    "Faizler yükseldi",
+    "Bu tur faiz %9’dan %18’e çıktı. Kredi taksiti 570 ₺.",
+    "tax",
+  ],
+  relief: [
+    "Faiz indirimi",
+    "Bu tur faiz %5’e düştü. Kredi taksiti 375 ₺.",
+    "firm",
+  ],
+  vacation: [
+    "Bayram tatili",
+    "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
+    "resort",
+  ],
   tax: ["Vergi kesintisi", "Her oyuncunun nakdinden %8 vergi kesildi.", "tax"],
   quake: [
     "Deprem",
@@ -98,7 +115,7 @@ const happenings = {
   rush: ["Hafta sonu yoğunluğu", "Bu tur tüm kiralar %25 arttı.", "park"],
 };
 function stamp(key) {
-  return icons[key] || svg(projects[key].art);
+  return key === "resort" ? resortIcon : icons[key] || svg(projects[key].art);
 }
 function income(k) {
   if (k === "factory" && s.event === "crisis") return 0;
@@ -147,7 +164,7 @@ function beginRound() {
           : 0;
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
-    s.statement.push({ id, revenue, levy, cash });
+    s.statement.push({ id, revenue, levy, installment: 0, cash });
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
   log(
@@ -162,7 +179,7 @@ function bulletin() {
   const [title, text, picture] = happenings[s.event];
   show(
     title,
-    `<p>${text}</p><table><thead><tr><th>Oyuncu</th><th>Gelir</th><th>Kesinti</th><th>Net</th></tr></thead><tbody>${s.statement.map(({ id, revenue, levy, cash }) => `<tr><td>${dot(id)} ${s.players[id].name}</td><td>${money(revenue + (s.event === "bonus" ? 350 : 0))}</td><td>${money(levy)}</td><td>${money(cash)}</td></tr>`).join("")}</tbody></table>`,
+    `<p>${text}</p><table><thead><tr><th>Oyuncu</th><th>Gelir</th><th>Kesinti</th><th>Taksit</th><th>Net</th></tr></thead><tbody>${s.statement.map(({ id, revenue, levy, installment = 0, cash }) => `<tr><td>${dot(id)} ${s.players[id].name}</td><td>${money(revenue + (s.event === "bonus" ? 350 : 0))}</td><td>${money(levy)}</td><td>${money(installment)}</td><td>${money(cash)}</td></tr>`).join("")}</tbody></table>`,
     undefined,
   );
   modal.insertAdjacentHTML("afterbegin", stamp(picture));
@@ -212,7 +229,7 @@ function showEvent() {
 }
 function build(city) {
   const list = owned(s.id).filter(
-    (i) => !s.liens?.[i] && structures(i).length < 3,
+    (i) => !tiles[i].resort && !s.liens?.[i] && structures(i).length < 3,
   );
   if (!list.length)
     return info(
@@ -381,6 +398,8 @@ const districts = {
   Tekirdağ: ["Kiraz festivali alanı", "mall"],
 };
 function specialty(i) {
+  if (tiles[i].resort)
+    return "<p>Tatil bölgesi · Dördünü de topla ve kazan.</p>";
   if (!local) return "";
   const [label, k] = districts[tiles[i].name];
   return (
@@ -397,4 +416,37 @@ function localRent(i, k) {
   return (
     contribution(k) + (local && districts[tiles[i].name][1] === k ? 100 : 0)
   );
+}
+
+let lastNotice, noticeTimer;
+function showRoundNotice() {
+  const box = $("#roundNotice");
+  const key = s.round + "-" + s.id;
+  if (lastNotice === key) return;
+  lastNotice = key;
+  clearTimeout(noticeTimer);
+  box.hidden = true;
+  if (s.phase === "over") return;
+  const p = me(),
+    paid = p.payment?.round === s.round;
+  const special =
+    ["rates", "relief", "vacation"].includes(s.event) &&
+    (!room.playing ||
+      s.id === room.seat ||
+      s.id === s.players.findIndex((x) => !x.out));
+  if (!paid && !special) return;
+  box.innerHTML =
+    (special
+      ? "<b>" + happenings[s.event][0] + "</b>" + happenings[s.event][1]
+      : "") +
+    (paid
+      ? "<b>" +
+        p.name +
+        " · −" +
+        money(p.payment.paid) +
+        " kredi taksiti</b>" +
+        (p.periods ? p.periods + " taksit kaldı." : "Kredi kapandı.")
+      : "");
+  box.hidden = false;
+  noticeTimer = setTimeout(() => (box.hidden = true), 4400);
 }

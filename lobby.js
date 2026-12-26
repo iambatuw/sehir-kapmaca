@@ -96,7 +96,7 @@ function openHall() {
       $("#createRoom").hidden = joining;
       $("#roomHint").textContent = "";
       $("#network p").textContent = hosting
-        ? "Haritayı, kişi sınırını ve tur sayısını seç. Üç renk grubunu tamamlayan kazanır."
+        ? "Haritayı, kişi sınırını ve tur sayısını seç. 3 renk grubunu veya 4 tatil bölgesini topla."
         : "Adını yaz ve davet kodunu kontrol et. Haritayı oda sahibi seçer.";
     }
   }
@@ -152,6 +152,7 @@ function leaveHall() {
   $("main").hidden = false;
   balances = [];
   lastEvent = null;
+  lastNotice = null;
   window.scrollTo(0, 0);
 }
 function playLocal() {

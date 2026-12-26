@@ -12,6 +12,12 @@ Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyu
 
 Satın alma, ihale ve takas sonunda gruplar yeniden sayılır. Tek takasla iki oyuncu birden hedefi tamamlarsa zaferi paylaşırlar. Oyuncu adına tıklayarak eksik mülkleri ve sahiplerini görebilirsiniz.
 
+## Tatil bölgeleri ve Serbest rota
+
+Her kenarda bir pembe, palmiyeli tatil bölgesi bulunur. Dört bölgeyi aynı anda elinde tutan, renk grubu sayısından bağımsız olarak kazanır. Satış fiyatı 3.000 ₺, kira 150 ₺. Bayram tatilinde kira 300 ₺ olur. Bu bölgelerde inşaat ve ipotek yoktur. İhale ve takas yapılabilir.
+
+Serbest rota karesinden başka bir kareye geçebilir veya yerinizde kalabilirsiniz. Varılan karenin normal işlemi uygulanır. Bu geçişte başlangıç parası ödenmez.
+
 ## Çevrimiçi oda
 
 1. **Oda kur** seçeneğinden adınızı, haritayı, kişi sınırını ve tur sayısını seçin.
@@ -25,7 +31,7 @@ Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel 
 
 ## Banka ve gizli görevler
 
-- Tek açık kredi 1.500 ₺ nakit verir. Geri ödeme 1.800 ₺. Boş arsalar liste fiyatının yarısına ipotek edilir. Kaldırma bedeli alınan tutarın %110’udur. İpotek süresince kira, inşaat ve ticaret durur. Ödenmemiş borçlar net servetten düşülür.
+- 1.500 ₺ kredi sonraki beş sıranın başında otomatik ödenir. Her taksit 300 ₺ anapara ve ilk kredi tutarının %9’u kadar faiz içerir. Normal taksit 435 ₺, normal toplam 2.175 ₺. Faiz artışı olan turda %18 ile 570 ₺, indirim turunda %5 ile 375 ₺ ödenir. Erken kapama ve servet hesabı kalan normal taksitler üzerinden yapılır. Eski kayıtların 1.800 ₺ borcu beş sabit taksite bölünür. Nakit yetmezse banka mülkleri satar. Boş arsalar liste fiyatının yarısına ipotek edilir. Kaldırma bedeli alınan tutarın %110’udur. İpotek süresince kira, inşaat ve ticaret durur. Ödenmemiş borçlar net servetten düşülür.
 - Her oyuncunun ayrı bir görevi vardır. Tek bilgisayarda görevini açmadan önce ekranı diğerlerinden sakla. Çevrimiçi maçlarda oda sahibinin tarayıcısı hakemdir ve tüm görevleri tutar. Konuklara maç bitene kadar yalnızca kendi görevleri gönderilir.
 - Hedefi maç sonunda sağlayan oyuncunun puanına 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak görev, kira, yapı, ihale ve borç bilgilerini görebilirsin.
 
@@ -70,11 +76,13 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
 - **İnşa et** ile bir şehre en fazla üç bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
-- **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve üç grup tamamlanmadıysa son turdaki en yüksek net servet kazanır.
+- **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.
 
 ## GitHub Pages
+
+Başarılı Pages yayınından sonra `clean-pages.yml` iş akışı, github-pages ortamındaki en son başarılı kaydı saklar ve eski etkin olmayan kayıtları temizler. Git geçmişi korunur.
 
 1. GitHub'da bir depo oluşturun. Bu klasörün içeriğini `main` dalına yükleyin. `index.html` doğrudan depo kökünde olmalı.
 2. Depoda **Settings → Pages → Build and deployment** bölümünü açın.

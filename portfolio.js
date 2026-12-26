@@ -16,7 +16,12 @@ const tasks = [
     "Gezgin",
     "Üç ayrı renkten en az birer mülk edin. Bu bonus görev için grupları tamamlaman gerekmez.",
     3,
-    (i) => new Set(owned(i).map((j) => tiles[j].group)).size,
+    (i) =>
+      new Set(
+        owned(i)
+          .filter((j) => !tiles[j].resort)
+          .map((j) => tiles[j].group),
+      ).size,
   ],
   [
     "Yatırımcı",
@@ -92,12 +97,41 @@ function mission() {
     ],
   );
 }
+function payment(p, event = "normal") {
+  if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
+  return 300 + 15 * (event === "rates" ? 18 : event === "relief" ? 5 : 9);
+}
+function collectPayment() {
+  const p = me(),
+    due = payment(p, s.event);
+  const paid = charge(due);
+  p.loan -= payment(p);
+  p.periods--;
+  p.payment = { round: s.round, paid };
+  const row = s.statement.find((x) => x.id === s.id);
+  if (row) {
+    row.installment = paid;
+    row.cash -= paid;
+  }
+  log("kredi taksiti ödedi", s.id, -paid);
+}
 function bankOps() {
   const p = me(),
     list = [];
   if (!p.loan)
-    list.push(["loan", 1500, "Kredi al", "Tek seferde 1.800 ₺ geri öde."]);
-  else list.push(["pay", -p.loan, "Krediyi kapat", "Borcu tamamen öde."]);
+    list.push([
+      "loan",
+      1500,
+      "Kredi al",
+      "Gelecek turdan itibaren 5 × 435 ₺. Normal toplam 2.175 ₺.",
+    ]);
+  else
+    list.push([
+      "pay",
+      -p.loan,
+      "Krediyi kapat",
+      p.periods + " taksit kaldı · Normal taksit " + money(payment(p)),
+    ]);
   for (const i of owned(s.id)) {
     const lien = s.liens?.[i],
       price = tiles[i].price / 2;
@@ -109,7 +143,7 @@ function bankOps() {
         "İpoteği kaldır ve yeniden kira kazan.",
         i,
       ]);
-    else if (!structures(i).length)
+    else if (!tiles[i].resort && !structures(i).length)
       list.push([
         "pledge" + i,
         price,
@@ -130,8 +164,11 @@ function transact(op) {
   )
     return;
   const [, amount, label, , i] = item;
-  if (i === undefined) me().loan = amount > 0 ? 1800 : 0;
-  else {
+  if (i === undefined) {
+    me().loan = amount > 0 ? 2175 : 0;
+    me().periods = amount > 0 ? 5 : 0;
+    delete me().legacyLoan;
+  } else {
     s.liens ??= {};
     if (amount > 0) s.liens[i] = Math.round(amount * 1.1);
     else delete s.liens[i];
@@ -148,7 +185,11 @@ function bank() {
       money(me().cash) +
       "</b></div><div>Toplam borç<b>" +
       money(debt(s.id)) +
-      "</b></div></div><p>Kalan borç servetinden düşülür. Sadece boş arsaları ipotek edebilirsin. İpotekli mülk kira getirmez, takas edilemez ve üzerine yapı kurulamaz.</p>" +
+      "</b></div></div><p>" +
+      (me().legacyLoan && me().loan
+        ? "Eski kredin 360 ₺ tutarında sabit taksitlerle ödenir."
+        : "Taksit her sıranın başında otomatik kesilir. 300 ₺ anapara ve ilk kredi tutarının %9’u faiz ödersin. Faiz artarsa 570 ₺, düşerse 375 ₺ ödersin.") +
+      " Nakit yetmezse banka mülk satar.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       options
         .map(
           ([, amount, title, desc]) =>
@@ -171,7 +212,10 @@ function bank() {
         const [key, amount, title, desc] = options[j];
         show(
           title,
-          "<p>" +
+          (key === "loan"
+            ? "<p>Faiz olayları taksiti değiştirir. Nakit yetmezse banka mülk satar.</p>"
+            : "") +
+            "<p>" +
             desc +
             "</p><p>İşlem sonrası nakit <b>" +
             money(me().cash + amount) +
@@ -214,6 +258,8 @@ function standings(ids) {
         "<b>" +
         (p.out ? "İflas" : money(worth(i))) +
         "</b></summary><p>" +
+        beachCount(i) +
+        " tatil bölgesi · " +
         completeGroups(i).length +
         " tam grup · " +
         owned(i).length +

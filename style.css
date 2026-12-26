@@ -128,8 +128,8 @@ dialog {
   position: relative;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  grid-template-rows: repeat(7, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   gap: 0.53cqw;
   padding: 9px;
   background: #afc9ef;
@@ -142,7 +142,7 @@ dialog {
     inset 0 3px white;
 }
 #scene {
-  grid-area: 2/2/7/9;
+  grid-area: 2/2/8/10;
   border: var(--edge);
   border-radius: 13px;
   background: center/100% 100% url(city.png);
@@ -203,7 +203,7 @@ dialog {
 .tile.park {
   background: #d9f9ca;
 }
-.tile.gift,
+.tile.travel,
 .tile.hammer {
   background: #fff1b9;
 }
@@ -974,7 +974,7 @@ body.dark.coast {
 .dark :is(.tile.tax, .tile.jail) {
   background: #6a3944;
 }
-.dark :is(.tile.gift, .tile.hammer) {
+.dark :is(.tile.travel, .tile.hammer) {
   background: #62482d;
 }
 .dark #error {
@@ -2594,4 +2594,84 @@ body dialog #copyRoom {
   .groupMeter i {
     display: none;
   }
+}
+.tile.resort {
+  background: #fff0f5;
+  padding-top: 16%;
+  font-size: 1.36cqw;
+  gap: 0;
+}
+.dark .tile.resort {
+  background: #512a4e;
+}
+.tile.resort > svg {
+  width: 2.8cqw;
+  height: 2.8cqw;
+}
+.tile.travel > svg {
+  width: 4.2cqw;
+  height: 4.2cqw;
+}
+.tile.travel {
+  font-size: 1.28cqw;
+}
+.tile:has(.band) {
+  padding-top: 16%;
+}
+.tile:not(.special) {
+  font-size: 1.42cqw;
+}
+.tile.long:not(.special) {
+  font-size: 1.05cqw;
+}
+.tile small {
+  font-size: 1.24cqw;
+}
+.tile.resort:has(.pins) > svg {
+  display: none;
+}
+.person .groupMeter svg {
+  width: 14px;
+  height: 14px;
+}
+.groupMeter {
+  font-size: 10px;
+  gap: 2px;
+}
+.groupMeter i {
+  width: 9px;
+}
+#roundNotice {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: 78%;
+  border: var(--edge);
+  border-radius: 14px;
+  padding: 1.5cqw;
+  text-align: center;
+  background: #fff7d9;
+  color: #192841;
+  font-size: 1.85cqw;
+  box-shadow: 0 4px var(--ink);
+  pointer-events: none;
+}
+#roundNotice b {
+  display: block;
+  font-size: 1.25em;
+}
+#roundNotice b:not(:first-child) {
+  margin-top: 8px;
+}
+.dark #roundNotice {
+  background: #1c3751;
+  color: white;
+}
+#destination {
+  width: 100%;
+}
+dialog.report {
+  width: min(610px, 96vw);
 }

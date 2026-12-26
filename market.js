@@ -16,7 +16,7 @@ function trade() {
      .filter((i) => !s.liens?.[i])
      .map(
        (i) =>
-         `<label style="--stripe:${bands[tiles[i].group]}"><input type="checkbox" value="${i}" ${d.ids.includes(i) ? "checked" : ""}><span>${tiles[i].name}<small>${money(propertyValue(i))} · ${summary(i)}</small></span></label>`,
+         `<label style="--stripe:${stripe(i)}"><input type="checkbox" value="${i}" ${d.ids.includes(i) ? "checked" : ""}><span>${tiles[i].name}<small>${money(propertyValue(i))} · ${summary(i)}</small></span></label>`,
      )
      .join("") || "<small>Mülk yok. Para teklif edebilirsin.</small>"
  }</div>

@@ -4,7 +4,7 @@ const money = (n) => n.toLocaleString("tr-TR") + " ₺";
 const labels = {
   start: "Başlangıç",
   chance: "Şans",
-  gift: "İkramiye",
+  travel: "Serbest rota",
   tax: "Vergi",
   jail: "Hapis",
   park: "İhale",
@@ -29,10 +29,10 @@ let local = region === "tekirdag";
 document.body.classList.toggle("coast", local);
 const mapNames = (local) =>
   local
-    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ".split(
+    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa travel Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ Çamlıkoy Dallas Eriklice Hoşköy".split(
         " ",
       )
-    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla chance İstanbul Çanakkale".split(
+    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara travel İzmir Muğla chance İstanbul Çanakkale Bodrum Çeşme Kaş Fethiye".split(
         " ",
       );
 const names = mapNames(local);
@@ -45,8 +45,26 @@ const bands = [
   "#538dff",
   "#af81ff",
 ];
+// Keep existing tile IDs stable for saves. Insert one beach on each edge.
+const resorts = [28, 29, 30, 31];
+const route = [
+  0, 1, 2, 3, 28, 4, 5, 6, 7, 8, 9, 10, 29, 11, 12, 13, 14, 15, 16, 17, 30, 18,
+  19, 20, 21, 22, 23, 24, 31, 25, 26, 27,
+];
+const resortColor = "#ff87b7";
+const resortIcon = svg(
+  '<circle cx="49" cy="14" r="9" fill="#ffce40"/><path fill="#ffd883" d="M4 54Q31 31 60 54L60 59H4Z"/><path fill="#b77843" d="M20 48Q35 32 26 15Q41 31 29 47Z"/><path fill="#3eda93" d="M27 18Q9 15 5 32Q1 13 18 12Q12 5 6 7Q20 0 27 12Q36 1 45 8L33 14Q52 11 51 30Q39 18 32 20L18 33Q17 24 27 18Z"/>',
+);
+icons.travel = svg(
+  '<path fill="#54ccff" d="M5 28L59 5 38 59 28 38Z"/><path fill="none" d="M28 38L59 5"/><path fill="#ffe568" d="M28 38L20 55 34 46Z"/>',
+);
+const stripe = (i) => (tiles[i].resort ? resortColor : bands[tiles[i].group]);
+function beachCount(id, owners = s.owner) {
+  return resorts.filter((i) => owners[i] === id).length;
+}
 let index = 0;
 const tiles = names.map((name, i) => {
+  if (resorts.includes(i)) return { name, resort: true, price: 3000 };
   if (labels[name]) return { type: name, name: labels[name] };
   const group = index < 15 ? Math.floor(index / 3) : index < 17 ? 5 : 6;
   index++;
@@ -74,7 +92,10 @@ function completeGroups(id, owners = s.owner) {
 }
 function groupLeaders(owners = s.owner) {
   return s.players.flatMap((p, i) =>
-    !p.out && completeGroups(i, owners).length >= 3 ? [i] : [],
+    !p.out &&
+    (completeGroups(i, owners).length >= 3 || beachCount(i, owners) === 4)
+      ? [i]
+      : [],
   );
 }
 function groupMeter(id) {
@@ -90,11 +111,14 @@ function groupMeter(id) {
       )
       .join("") +
     collected.length +
-    "/3</span>"
+    "/3 · " +
+    resortIcon +
+    beachCount(id) +
+    "/4</span>"
   );
 }
 function collection(id) {
-  const rows = colorGroups.map((plots, group) => {
+  const rows = [...colorGroups, resorts].map((plots, group) => {
     const held = plots.filter((i) => s.owner[i] === id);
     const missing = plots.filter((i) => s.owner[i] !== id);
     const note = missing.length
@@ -107,12 +131,14 @@ function collection(id) {
                 : " (" + s.players[s.owner[i]].name + ")"),
           )
           .join(", ")
-      : "Tamamlandı · 2 kat kira";
+      : plots === resorts
+        ? "Dört tatil bölgesi tamamlandı"
+        : "Tamamlandı · 2 kat kira";
     return (
       '<div class="collectionLine" style="--stripe:' +
-      bands[group] +
+      (bands[group] || resortColor) +
       '"><b>' +
-      colorNames[group] +
+      (colorNames[group] || "Tatil bölgeleri") +
       " " +
       held.length +
       "/" +
@@ -125,7 +151,7 @@ function collection(id) {
   return (
     "<h3>Renk grupları · " +
     completeGroups(id).length +
-    "/3</h3><p>Kazanmak için 3 grubu tamamla. Eksik mülkler aşağıda.</p>" +
+    "/3</h3><p>3 renk grubunu veya 4 tatil bölgesini tamamla. Eksik mülkler aşağıda.</p>" +
     rows.join("")
   );
 }
@@ -178,7 +204,15 @@ function loadSave() {
     s.event = "legacy";
     s.statement = [];
   }
+  while (s.owner.length < tiles.length) {
+    s.owner.push(-1);
+    s.buildings.push([]);
+  }
   s.players.forEach((p, i) => {
+    if (p.loan && !p.periods) {
+      p.periods = 5;
+      p.legacyLoan = true;
+    }
     if (
       p.name === "Oyuncu " + (i + 1) &&
       !s.players.some((q) => q.name === aliases[i])
@@ -201,6 +235,7 @@ const worth = (id) =>
   owned(id).reduce((v, i) => v + propertyValue(i), 0);
 function rent(i, extra) {
   if (s.liens?.[i]) return 0;
+  if (tiles[i].resort) return s.event === "vacation" ? 300 : 150;
   const group = tiles[i].group;
   const set = ownsGroup(s.owner[i], group);
   const base =
@@ -239,15 +274,17 @@ $("#settings").innerHTML = line("settings");
 $("#roster h2").insertAdjacentHTML("afterbegin", line("roster"));
 tiles.forEach((t, i) => {
   const b = document.createElement("button");
-  b.className = "tile " + (t.type ? "special " + t.type : "");
+  b.className =
+    "tile " + (t.type ? "special " + t.type : t.resort ? "resort" : "");
+  const slot = route.indexOf(i);
   b.style.gridArea =
-    i <= 8
-      ? "7/" + (i + 1)
-      : i <= 14
-        ? 15 - i + "/9"
-        : i <= 22
-          ? "1/" + (23 - i)
-          : i - 21 + "/1";
+    slot <= 9
+      ? "8/" + (slot + 1)
+      : slot <= 16
+        ? 17 - slot + "/10"
+        : slot <= 25
+          ? "1/" + (26 - slot)
+          : slot - 24 + "/1";
   b.onclick = lock(() => detail(i));
   $("#board").append(b);
 });
@@ -271,18 +308,18 @@ function propertySheet(i, compact = false) {
   const t = tiles[i],
     owner = s.owner[i],
     viewer = room.playing ? room.seat : s.id;
-  const group = colorGroups[t.group];
+  const group = t.resort ? resorts : colorGroups[t.group];
   const discount = allied(viewer, owner);
-  const facts = `<div class="titleBand" style="background:${bands[t.group]}"></div>
+  const facts = `<div class="titleBand" style="background:${stripe(i)}"></div>
  <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
- <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>Yapılar · ${structures(i).length}/3<b>${summary(i)}</b></div></div>
+ <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>${t.resort ? "Tür" : "Yapılar · " + structures(i).length + "/3"}<b>${t.resort ? "Tatil bölgesi" : summary(i)}</b></div></div>
  ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
  ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
 `;
   return (
     (compact ? "" : facts) +
-    `${specialty(i)}
- <h3>${owner >= 0 && group.every((j) => s.owner[j] === owner) ? "Grup tamamlandı · 2 kat kira" : "2 kat kira için gereken mülkler"}</h3>
+    `${t.resort ? "<p>Her kenarda bir tatil bölgesi var. Dördünü de topla ve kazan. İnşaat ve ipotek yok.</p>" : specialty(i)}
+ <h3>${t.resort ? "Tatil bölgeleri" : owner >= 0 && group.every((j) => s.owner[j] === owner) ? "Grup tamamlandı · 2 kat kira" : "2 kat kira için gereken mülkler"}</h3>
  ${group.map((j) => `<div class="groupLine"><b>${tiles[j].name}</b>${s.owner[j] < 0 ? "<span>Satılık</span>" : identity(s.owner[j])}</div>`).join("")}
  ${atTile(i)}`
   );
@@ -307,7 +344,7 @@ function board(changed) {
     b.innerHTML =
       (t.type
         ? icons[t.type] + t.name
-        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : `<i class="badge" style="--c:${colors[id]}">${id + 1}</i>` + structures(i).map(stamp).join("")}</span>${t.name}<small>${s.liens?.[i] ? "İpotek" : money(id < 0 ? t.price : rent(i))}</small>`) +
+        : `<span class="band" style="--band:${stripe(i)}">${id < 0 ? "" : `<i class="badge" style="--c:${colors[id]}">${id + 1}</i>` + structures(i).map(stamp).join("")}</span>${t.resort ? resortIcon : ""}${t.name}<small>${s.liens?.[i] ? "İpotek" : money(id < 0 ? t.price : rent(i))}</small>`) +
       (p.length
         ? `<span class="pins">${p.map((k) => pawn(k).replace("<svg ", `<svg class="piece${k === s.id ? " current" : ""}" `)).join("")}</span>`
         : "");
@@ -345,6 +382,7 @@ function render() {
   $("#mission").disabled = s.phase === "over";
   if (!s.event) beginRound();
   showEvent();
+  showRoundNotice();
   displayPace();
   try {
     if (!room.playing) localStorage.setItem(key, JSON.stringify(s));
@@ -442,7 +480,7 @@ function profile(i) {
   const p = s.players[i];
   show(
     p.name,
-    `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Borç ‧ ${money(debt(i))}<br>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
+    `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Borç ‧ ${money(debt(i))}${p.loan ? " · " + p.periods + " taksit kaldı" : ""}<br>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
       collection(i) +
       "<details class=plotInfo><summary>Mülkler ve kiralar</summary>" +
       (owned(i)
@@ -461,7 +499,8 @@ function profile(i) {
 const special = {
   start: "Başlangıçtan geçince 1.500 ₺ alırsın.",
   chance: "Bir sürpriz kartı çekersin.",
-  gift: "Bankadan 1.000 ₺ alırsın.",
+  travel:
+    "Başka bir kare seç ve doğrudan oraya git. Başlangıç parası verilmez.",
   tax: "Bankaya 500 ₺ ödersin.",
   park: "Rastgele bir boş mülk seçilir. İhaleyi başlatabilir veya pas geçebilirsin.",
 
@@ -480,6 +519,7 @@ function detail(i) {
   const buttons = [["Kapat", close]];
   if (
     !room.playing &&
+    !t.resort &&
     o === s.id &&
     !s.liens?.[i] &&
     s.phase !== "over" &&
@@ -605,12 +645,12 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p><b>Üç renk grubunu tamamla.</b> Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
-<p><b>6. Banka ve görevler.</b> Bankadan 1.500 ₺ kredi çekebilir veya boş arsalarını ipotek edebilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse üç grubu tamamlamazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>6. Banka ve görevler.</b> 1.500 ₺ kredi alırsan sonraki beş sıranın başında taksitler otomatik ödenir. Normal taksit 435 ₺. Faiz artışı ve indirimi sadece o turun taksitini değiştirir. Nakit yetmezse banka mülklerini satar. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -735,6 +775,80 @@ function resolve() {
     o = s.owner[i];
   const done = (title, body, fn, icon = t.type) =>
     show(title, "<p>" + body + "</p>", [["Tamam", fn, true]], icon, true);
+  if (t.type === "travel") {
+    const options = route
+      .filter((j) => j !== i)
+      .map((j) => {
+        const tile = tiles[j],
+          owner = s.owner[j];
+        const info = tile.type
+          ? ""
+          : owner < 0
+            ? " · " + money(tile.price)
+            : owner === s.id
+              ? " · Senin"
+              : " · " +
+                s.players[owner].name +
+                " · Kira " +
+                money(Math.round(rent(j) / (allied(s.id, owner) ? 2 : 1)));
+        return (
+          '<option value="' +
+          j +
+          '" ' +
+          (tile.resort ? 'class="beach"' : "") +
+          ">" +
+          tile.name +
+          info +
+          "</option>"
+        );
+      });
+    show(
+      "İstediğin yere git",
+      identity(s.id) +
+        '<p>Seçtiğin kareye doğrudan gidersin. Başlangıç parası almazsın.</p><label>Varış noktası<select id="destination">' +
+        options.join("") +
+        '</select></label><p id="routeNote"></p>',
+      [
+        ["Burada kal", () => end("yerinde kaldı.")],
+        [
+          "Git",
+          () => {
+            const j = +$("#destination").value;
+            if (j === i || !tiles[j]) return;
+            close();
+            p.pos = j;
+            log("serbest rota · " + tiles[j].name);
+            land();
+          },
+          true,
+        ],
+      ],
+      "travel",
+      true,
+    );
+    const choice = $("#destination");
+    choice.value = String(
+      route.find((j) => j !== i && !tiles[j].type && s.owner[j] < 0) ?? 0,
+    );
+    choice.onchange = () => {
+      const j = +choice.value,
+        tile = tiles[j];
+      $("#routeNote").textContent = tile.type
+        ? j === 0
+          ? "Burada durursun. Maaş ödenmez."
+          : special[tile.type]
+        : tile.resort
+          ? "Tatil bölgesi · Dördünü topla ve kazan."
+          : colorNames[tile.group] +
+            " grubu · " +
+            colorGroups[tile.group].filter((k) => s.owner[k] === s.id).length +
+            "/" +
+            colorGroups[tile.group].length +
+            " sende";
+    };
+    choice.onchange();
+    return;
+  }
   if (!t.type && o < 0) {
     const afford = p.cash >= t.price;
     const buttons = [
@@ -753,7 +867,7 @@ function resolve() {
       ]);
     show(
       t.name,
-      `<div class="titleBand" style="background:${bands[t.group]}"></div>${identity(s.id)}<div class="metrics"><div>Satış fiyatı<b>${money(t.price)}</b></div><div>Bu tur kira<b>${money(rent(i))}</b></div></div><p>${afford ? "Alırsan kalan nakit " + money(p.cash - t.price) : money(t.price - p.cash) + " daha gerekiyor."}</p>${afford && colorGroups[t.group].every((k) => k === i || s.owner[k] === s.id) ? "<p><b>" + (completeGroups(s.id).length === 2 ? "Bu mülkü alırsan kazanırsın!" : colorNames[t.group] + " grubu tamamlanır. Kira ikiye katlanır.") + "</b></p>" : ""}<details class="plotInfo"><summary>Renk grubu ve yatırım bilgisi</summary>${propertySheet(i, true)}</details>`,
+      `<div class="titleBand" style="background:${stripe(i)}"></div>${identity(s.id)}<div class="metrics"><div>Satış fiyatı<b>${money(t.price)}</b></div><div>Bu tur kira<b>${money(rent(i))}</b></div></div><p>${afford ? "Alırsan kalan nakit " + money(p.cash - t.price) : money(t.price - p.cash) + " daha gerekiyor."}</p>${t.resort ? "<p><b>" + (afford && beachCount(s.id) === 3 ? "Bu bölgeyi alırsan kazanırsın!" : "Tatil bölgesi · " + beachCount(s.id) + "/4") + "</b></p>" : afford && colorGroups[t.group].every((k) => k === i || s.owner[k] === s.id) ? "<p><b>" + (completeGroups(s.id).length === 2 ? "Bu mülkü alırsan kazanırsın!" : colorNames[t.group] + " grubu tamamlanır. Kira ikiye katlanır.") + "</b></p>" : ""}<details class="plotInfo"><summary>${t.resort ? "Tatil bölgelerini gör" : "Renk grubu ve yatırım bilgisi"}</summary>${propertySheet(i, true)}</details>`,
       buttons,
       "",
       true,
@@ -859,15 +973,9 @@ function resolve() {
       },
     );
   }
-  done(t.name, special[t.type], () => {
-    if (t.type === "gift") p.cash += 1000;
-
-    end(
-      t.type === "gift" ? "ikramiye aldı." : "başlangıç karesine geldi.",
-      s.id,
-      t.type === "gift" ? 1000 : null,
-    );
-  });
+  done(t.name, "Başlangıç karesindesin.", () =>
+    end("başlangıç karesine geldi."),
+  );
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const random = (n) => Math.floor(Math.random() * n);
@@ -900,7 +1008,7 @@ async function roll() {
       ];
     const before = marker().getBoundingClientRect();
     const prev = p.pos;
-    p.pos = (p.pos + 1) % tiles.length;
+    p.pos = route[(route.indexOf(p.pos) + 1) % route.length];
     if (!p.pos) {
       p.cash += 1500;
       log("başlangıçtan geçti.", s.id, 1500);
@@ -938,6 +1046,10 @@ async function roll() {
   $("#roll").disabled = false;
   $("#rules").disabled = false;
   log("zarda " + steps + " attı · " + tiles[p.pos].name);
+  land();
+}
+function land() {
+  const p = me();
   s.phase = "land";
   s.card = random(cards.length);
   delete s.lot;
@@ -961,6 +1073,10 @@ function next() {
       s.round++;
       beginRound();
     }
+    if (!me().out && me().loan) {
+      collectPayment();
+      if (s.players.filter((p) => !p.out).length === 1) return results();
+    }
   } while (me().out);
   s.phase = "roll";
   render();
@@ -981,24 +1097,36 @@ function results() {
   const ranking = [...winners, ...ids.filter((i) => !winners.includes(i))];
   const outcome = leaders.length
     ? leaders
-        .map(
-          (id) =>
-            "<p><b>" +
-            s.players[id].name +
-            " · " +
-            completeGroups(id).length +
-            ' tam grup</b></p><div class="winningGroups">' +
-            completeGroups(id)
-              .map(
-                (group) =>
-                  '<span style="--stripe:' +
-                  bands[group] +
-                  '">' +
-                  colorNames[group] +
-                  "</span>",
-              )
-              .join("") +
-            "</div>",
+        .map((id) =>
+          beachCount(id) === 4
+            ? "<p><b>" +
+              s.players[id].name +
+              " · Dört tatil bölgesini topladı!</b></p><div class=winningGroups>" +
+              resorts
+                .map(
+                  (i) =>
+                    '<span style="--stripe:#ff87b7">' +
+                    tiles[i].name +
+                    "</span>",
+                )
+                .join("") +
+              "</div>"
+            : "<p><b>" +
+              s.players[id].name +
+              " · " +
+              completeGroups(id).length +
+              ' tam grup</b></p><div class="winningGroups">' +
+              completeGroups(id)
+                .map(
+                  (group) =>
+                    '<span style="--stripe:' +
+                    bands[group] +
+                    '">' +
+                    colorNames[group] +
+                    "</span>",
+                )
+                .join("") +
+              "</div>",
         )
         .join("")
     : ids.length === 1
