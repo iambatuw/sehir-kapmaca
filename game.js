@@ -189,21 +189,25 @@ function atTile(i) {
         "</div>"
     : "";
 }
-function propertySheet(i) {
+function propertySheet(i, compact = false) {
   const t = tiles[i],
     owner = s.owner[i],
     viewer = room.playing ? room.seat : s.id;
   const group = tiles.flatMap((x, j) => (x.group === t.group ? [j] : []));
   const discount = allied(viewer, owner);
-  return `<div class="titleBand" style="background:${bands[t.group]}"></div>
+  const facts = `<div class="titleBand" style="background:${bands[t.group]}"></div>
  <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
  <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>Yapılar · ${structures(i).length}/3<b>${summary(i)}</b></div></div>
  ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
  ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
- ${specialty(i)}
+`;
+  return (
+    (compact ? "" : facts) +
+    `${specialty(i)}
  <h3>${owner >= 0 && group.every((j) => s.owner[j] === owner) ? "Grup tamamlandı · 2 kat kira" : "2 kat kira için gereken mülkler"}</h3>
  ${group.map((j) => `<div class="groupLine"><b>${tiles[j].name}</b>${s.owner[j] < 0 ? "<span>Satılık</span>" : identity(s.owner[j])}</div>`).join("")}
- ${atTile(i)}`;
+ ${atTile(i)}`
+  );
 }
 function trackPlayer(i, on) {
   const player = s.players[i];
@@ -311,9 +315,12 @@ function render() {
   $("#pact").innerHTML =
     pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
   $("#pact").onclick = lock(pact);
+  $("#break").hidden = !me().rights;
+  $("#more").hidden = s.phase === "over";
+  $("#actions").hidden = s.phase === "over";
   $("#break").innerHTML =
     line("break") + "Yıkım" + (me().rights ? " (" + me().rights + ")" : "");
-  for (const b of document.querySelectorAll("#actions button"))
+  for (const b of document.querySelectorAll("#trade,#build,#pact,#break"))
     b.disabled = s.phase === "over" || me().out;
 }
 function close() {
@@ -326,6 +333,7 @@ function show(
   icon = "",
   forced = false,
 ) {
+  $("#personal").hidePopover?.();
   modal.dataset.actor = s.id;
   modal.className = icon === "chance" ? "card" : "";
   modal.innerHTML =
@@ -392,6 +400,7 @@ function detail(i) {
   if (
     !room.playing &&
     o === s.id &&
+    !s.liens?.[i] &&
     s.phase !== "over" &&
     structures(i).length < 3
   )
@@ -518,8 +527,8 @@ $("#rules").onclick = () =>
     "Nasıl oynanır?",
     `<p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
-<p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
-<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
+<p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
+<p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
 <p><b>6. Banka ve görevler.</b> Bankadan 1.500 ₺ kredi çekebilir veya boş arsalarını ipotek edebilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
@@ -613,6 +622,7 @@ function charge(amount, to = -1) {
     p.cash += proceeds;
     s.owner[i] = -1;
     s.buildings[i] = [];
+    if (s.investments) delete s.investments[i];
     log("bankaya sattı · " + tiles[i].name, s.id, proceeds);
   }
   const paid = Math.min(amount, p.cash);
@@ -662,7 +672,7 @@ function resolve() {
       ]);
     show(
       t.name,
-      `${identity(s.id)}${propertySheet(i)}<p>${afford ? "Satın alırsan kalan nakit " + money(p.cash - t.price) : "Bu mülk için yeterli paran yok."}</p>`,
+      `<div class="titleBand" style="background:${bands[t.group]}"></div>${identity(s.id)}<div class="metrics"><div>Satış fiyatı<b>${money(t.price)}</b></div><div>Bu tur kira<b>${money(rent(i))}</b></div></div><p>${afford ? "Alırsan kalan nakit " + money(p.cash - t.price) : money(t.price - p.cash) + " daha gerekiyor."}</p><details class="plotInfo"><summary>Renk grubu ve yatırım bilgisi</summary>${propertySheet(i, true)}</details>`,
       buttons,
       "",
       true,
@@ -940,6 +950,7 @@ $("#break").onclick = lock(() => {
         () => {
           const i = +modal.querySelector("select").value;
           const removed = structures(i).pop();
+          s.investments?.[i]?.pop();
           me().rights--;
           endAction(
             me().name +
@@ -972,6 +983,14 @@ function endAction(msg, id = s.id, amount = null, related = -1) {
   beep(740);
 }
 $("#trade").onclick = lock(trade);
+const menu = $("#personal");
+function positionMenu() {
+  const r = $("#more").getBoundingClientRect();
+  menu.style.right = Math.max(8, innerWidth - r.right) + "px";
+  menu.style.bottom = Math.max(8, innerHeight - r.top + 8) + "px";
+}
+menu.addEventListener("beforetoggle", positionMenu);
+window.addEventListener("resize", positionMenu);
 $("#bank").onclick = lock(bank);
 $("#mission").onclick = lock(mission);
 setupTheme();

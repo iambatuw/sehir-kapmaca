@@ -1,43 +1,54 @@
 const projects = {
   home: {
     name: "Konut",
-    cost: 500,
+    cost: 650,
     rent: 400,
     income: 0,
     art: '<path fill="#ffe09c" d="M12 54V29l20-18 20 18v25Z"/><path fill="#ff7358" d="M5 28 32 5l27 23-5 7-22-18-22 18Z"/><path fill="#75dcfb" d="M26 54V37h12v17"/>',
   },
   firm: {
     name: "Şirket",
-    cost: 650,
+    cost: 900,
     rent: 200,
     income: 65,
     art: '<path fill="#65d6e5" d="M13 56V14l32-8v50Z"/><path fill="#6995e9" d="M45 56V22h11v34Z"/><path d="M21 22h4m8 0h4M21 32h4m8 0h4M21 42h4m8 0h4M6 56h54"/>',
   },
   factory: {
     name: "Fabrika",
-    cost: 900,
+    cost: 1250,
     rent: 150,
     income: 130,
     art: '<path fill="#fa8c5e" d="M42 42V6h10l3 36Z"/><path fill="#ffcb55" d="M5 56V30l18-11v12l16-12v12h20v25Z"/><path d="M13 40h5m8 0h5m8 16V41h11v15"/>',
   },
   mall: {
     name: "AVM",
-    cost: 1050,
+    cost: 1600,
     rent: 520,
     income: 50,
     art: '<path fill="#7eddd5" d="M9 26h46v30H9Z"/><path fill="#ff7086" d="M12 9h40l8 17q-6 10-14 1-7 9-14 0-7 9-14 0-7 9-14-1Z"/><path fill="#fff1bc" d="M24 56V37h16v19Z"/><path d="M18 26l4-16m10 16V10m14 16-4-16"/>',
   },
   hotel: {
     name: "Otel",
-    cost: 1200,
+    cost: 2100,
     rent: 850,
     income: 0,
     art: '<path fill="#f9abbe" d="M12 56V15h40v41Z"/><path fill="#fee089" d="M7 15h50V6H7Z"/><path d="M21 23h3m7 0h3m7 0h3M21 32h3m7 0h3m7 0h3"/><path fill="#ffe093" d="M25 56V43h14v13Z"/>',
   },
 };
 const structures = (i) => s.buildings[i];
+// Existing saves use the original per-building values until the next purchase.
+const legacyCosts = {
+  home: 500,
+  firm: 650,
+  factory: 900,
+  mall: 1050,
+  hotel: 1200,
+};
+function buildingValues(i) {
+  return structures(i).map((k, n) => s.investments?.[i]?.[n] ?? legacyCosts[k]);
+}
 const propertyValue = (i) =>
-  tiles[i].price + structures(i).reduce((n, k) => n + projects[k].cost, 0);
+  tiles[i].price + buildingValues(i).reduce((sum, v) => sum + v, 0);
 const summary = (i) =>
   structures(i)
     .map((k) => projects[k].name)
@@ -105,8 +116,15 @@ function contribution(k) {
       : 1)
   );
 }
-function cost(k) {
-  return projects[k].cost - (k === "firm" && s.event === "grant" ? 150 : 0);
+function cost(k, i) {
+  const location = (tiles[i].price - 500) / 4;
+  const stage = 350 * structures(i).length;
+  return (
+    projects[k].cost +
+    location +
+    stage -
+    (k === "firm" && s.event === "grant" ? 150 : 0)
+  );
 }
 function beginRound() {
   const choices = Object.keys(happenings).filter(
@@ -199,10 +217,10 @@ function build(city) {
   if (!list.length)
     return info(
       "Yapı kur",
-      "Önce bir mülk satın al. Her mülkte en fazla üç yapı olabilir.",
+      "İnşaat için ipoteksiz bir mülk ve boş yapı yeri gerekiyor. Her mülke en fazla üç yapı kurabilirsin.",
     );
   show(
-    "Yatırım seç",
+    "İnşa et",
     `<label>Mülk<select id="plot">${list.map((i) => `<option value="${i}" ${i === city ? "selected" : ""}>${tiles[i].name} · ${structures(i).length}/3</option>`).join("")}</select></label>
  <div id="tip"></div><p id="existing"></p><div id="catalog"></div><p id="preview"></p>`,
     [
@@ -211,16 +229,19 @@ function build(city) {
     ],
   );
   modal.classList.add("builder");
-  let selected = Object.keys(projects).find((k) => cost(k) <= me().cash);
+  let selected;
   const plot = () => +$("#plot").value;
   function refresh() {
     const i = plot();
+    if (!selected || cost(selected, i) > me().cash)
+      selected = Object.keys(projects).find((k) => cost(k, i) <= me().cash);
     $("#tip").innerHTML = specialty(i);
-    $("#existing").textContent = summary(i) + " • Nakit " + money(me().cash);
+    $("#existing").textContent =
+      structures(i).length + 1 + ". yapı · Nakit " + money(me().cash);
     $("#catalog").innerHTML = Object.entries(projects)
       .map(
         ([k, v]) =>
-          `<button data-kind="${k}" aria-pressed="${k === selected}" ${me().cash < cost(k) ? "disabled" : ""}>${stamp(k)}<span>${v.name}<small>Kira +${money(localRent(i, k))} · Tur geliri ${money(v.income)}</small></span><b>${money(cost(k))}</b></button>`,
+          `<button data-kind="${k}" aria-pressed="${k === selected}" ${me().cash < cost(k, i) ? "disabled" : ""}>${stamp(k)}<span>${v.name}<small>Kira +${money(rent(i, k) - rent(i))}${v.income ? " · Tur başına " + money(v.income) : ""}</small></span><b>${money(cost(k, i))}</b></button>`,
       )
       .join("");
     document.querySelectorAll("[data-kind]").forEach(
@@ -238,17 +259,28 @@ function build(city) {
         " → " +
         money(rent(i, selected)) +
         " • Kalan " +
-        money(me().cash - cost(selected))
-      : "En ucuz yapı için bile yeterli nakit yok.";
+        money(me().cash - cost(selected, i))
+      : "Konut için " + money(cost("home", i) - me().cash) + " daha gerekiyor.";
   }
   function purchase() {
     const i = plot();
+    if (
+      !selected ||
+      s.owner[i] !== s.id ||
+      s.liens?.[i] ||
+      structures(i).length >= 3
+    )
+      return;
+    const amount = cost(selected, i);
+    if (amount > me().cash) return refresh();
+    s.investments ??= {};
+    s.investments[i] = [...buildingValues(i), amount];
     structures(i).push(selected);
-    me().cash -= cost(selected);
+    me().cash -= amount;
     endAction(
       "yatırım yaptı · " + tiles[i].name + " / " + projects[selected].name,
       s.id,
-      -cost(selected),
+      -amount,
     );
     motion(document.querySelectorAll(".tile")[i], [
       { transform: "translateY(6px) scale(.9)" },

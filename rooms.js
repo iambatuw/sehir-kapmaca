@@ -127,7 +127,7 @@ function connectRoom(host) {
   if (host) relay(true, code, hostReady);
   else setTimeout(backup, 4500);
   if (!window.Peer || !window.RTCPeerConnection) return backup();
-  const id = "sehir-kapmaca-v8-" + code;
+  const id = "sehir-kapmaca-v9-" + code;
   try {
     const peer = (room.peer = new Peer(host ? id : undefined, {
       secure: true,
@@ -396,7 +396,7 @@ function lockBoard() {
   const blocked = !yours || room.waiting || room.missing?.length || busy;
   $("#bank").disabled = !!blocked || s.phase === "over" || me().out;
   $("#roll").disabled = !!blocked && s.phase !== "over";
-  for (const b of document.querySelectorAll("#actions button"))
+  for (const b of document.querySelectorAll("#trade,#build,#pact,#break"))
     b.disabled = !!blocked || s.phase === "over" || me().out;
   $(".person:nth-child(" + (room.seat + 1) + ")")?.classList.add("self");
   if (s.phase !== "over" && !s.auction)

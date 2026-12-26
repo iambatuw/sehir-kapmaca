@@ -37,17 +37,19 @@ Saat düğmesi otomatik, 1×, 2× ve 4× arasında geçiş yapar. Otomatik modda
 
 Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
 
-| Yapı | Fiyat | Ek kira | Normal tur geliri |
+Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Aynı arsada ikinci yapı 350 ₺, üçüncü yapı 700 ₺ daha pahalıdır. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
+
+| Yapı | Taban fiyat | Ek kira | Normal tur geliri |
 | --- | ---: | ---: | ---: |
-| Konut | 500 ₺ | 400 ₺ | 0 ₺ |
-| Şirket | 650 ₺ | 200 ₺ | 65 ₺ |
-| Fabrika | 900 ₺ | 150 ₺ | 130 ₺ |
-| AVM | 1.050 ₺ | 520 ₺ | 50 ₺ |
-| Otel | 1.200 ₺ | 850 ₺ | 0 ₺ |
+| Konut | 650 ₺ | 400 ₺ | 0 ₺ |
+| Şirket | 900 ₺ | 200 ₺ | 65 ₺ |
+| Fabrika | 1.250 ₺ | 150 ₺ | 130 ₺ |
+| AVM | 1.600 ₺ | 520 ₺ | 50 ₺ |
+| Otel | 2.100 ₺ | 850 ₺ | 0 ₺ |
 
 Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
-**İttifak** ile tek bir oyuncuya davet gönderin. Kabul edilirse iki oyuncu birbirine yarı kira öder ve birbirinin yapılarını yıkamaz. **Ortak** düğmesiyle ayrılabilirsiniz. Kazanan bireysel servet üzerinden belirlenir.
+**Diğer** menüsünden bankaya, gizli görevine ve varsa yıkım hakkına ulaşabilirsin. **İttifak** ile tek bir oyuncuya davet gönderin. Kabul edilirse iki oyuncu birbirine yarı kira öder ve birbirinin yapılarını yıkamaz. **Ortak** düğmesiyle ayrılabilirsiniz. Kazanan bireysel servet üzerinden belirlenir.
 
 Üstteki ay veya güneş düğmesiyle temayı değiştirin. Seçiminiz iki haritada da geçerli olur. Önceki sürümün kayıtlarındaki binalar konut olarak korunur.
 

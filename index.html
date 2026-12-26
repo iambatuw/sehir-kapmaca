@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
@@ -93,28 +93,35 @@
         </div>
         <div id="actions">
           <button id="trade">Ticaret</button><button id="build">İnşa et</button
-          ><button id="pact"></button><button id="break">Yıkım</button>
+          ><button
+            id="more"
+            popovertarget="personal"
+            aria-label="Diğer işlemler"
+          >
+            <span>•••</span>Diğer
+          </button>
         </div>
-        <div id="personal">
+        <div id="personal" popover>
           <button id="bank">Banka</button
-          ><button id="mission">Gizli görevim</button>
+          ><button id="mission">Gizli görevim</button><button id="pact"></button
+          ><button id="break">Yıkım</button>
         </div>
       </section>
       <span class="sr" id="announce" aria-live="polite"></span>
     </aside>
   </main>
   <dialog aria-labelledby="title"></dialog>
-  <script src="art.js?v=8"></script>
-  <script src="market.js?v=8"></script>
-  <script src="economy.js?v=8"></script>
-  <script src="night.js?v=8"></script>
-  <script src="peerjs.min.js?v=8"></script>
+  <script src="art.js?v=9"></script>
+  <script src="market.js?v=9"></script>
+  <script src="economy.js?v=9"></script>
+  <script src="night.js?v=9"></script>
+  <script src="peerjs.min.js?v=9"></script>
   <script src="mqtt.min.js"></script>
   <script src="nacl-fast.min.js"></script>
-  <script src="relay.js?v=8"></script>
-  <script src="rooms.js?v=8"></script>
-  <script src="journal.js?v=8"></script>
-  <script src="lobby.js?v=8"></script>
-  <script src="portfolio.js?v=8"></script>
-  <script src="game.js?v=8"></script>
+  <script src="relay.js?v=9"></script>
+  <script src="rooms.js?v=9"></script>
+  <script src="journal.js?v=9"></script>
+  <script src="lobby.js?v=9"></script>
+  <script src="portfolio.js?v=9"></script>
+  <script src="game.js?v=9"></script>
 </html>
