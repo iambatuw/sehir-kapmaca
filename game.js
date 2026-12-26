@@ -71,7 +71,8 @@ function fresh(limit = 20, custom = []) {
     phase: "roll",
     dice: [3, 5],
     owner: names.map(() => -1),
-    level: names.map(() => 0),
+    buildings: names.map(() => []),
+    pacts: [],
     players: colors.map((_, i) => ({
       name: custom[i] || "Oyuncu " + (i + 1),
       cash: 5000,
@@ -90,18 +91,35 @@ try {
   s = JSON.parse(localStorage.getItem(key)) || s;
   sound = localStorage.getItem("ses") !== "0";
 } catch {}
+if (!s.buildings) {
+  s.buildings = s.level.map((n) => Array(n).fill("home"));
+  delete s.level;
+  s.pacts = [];
+  s.event = "legacy";
+  s.statement = [];
+}
+happenings.legacy = [
+  "Oyun devam ediyor",
+  "Yeni turda ortak olaylar başlayacak.",
+  "park",
+];
 const me = () => s.players[s.id],
   owned = (id) => s.owner.flatMap((x, i) => (x === id ? [i] : []));
 const worth = (id) =>
-  s.players[id].cash +
-  owned(id).reduce((v, i) => v + tiles[i].price + 500 * s.level[i], 0);
-function rent(i) {
+  s.players[id].cash + owned(id).reduce((v, i) => v + propertyValue(i), 0);
+function rent(i, extra) {
   const group = tiles[i].group;
   const set = tiles.every(
     (t, k) => t.group !== group || s.owner[k] === s.owner[i],
   );
-  return (
-    (tiles[i].price * 0.3 + 400 * s.level[i]) * (set && s.owner[i] >= 0 ? 2 : 1)
+  const base =
+    tiles[i].price * 0.3 +
+    structures(i).reduce((n, k) => n + localRent(i, k), 0) +
+    (extra ? localRent(i, extra) : 0);
+  return Math.round(
+    base *
+      (set && s.owner[i] >= 0 ? 2 : 1) *
+      (s.event === "crisis" ? 0.5 : s.event === "rush" ? 1.25 : 1),
   );
 }
 function log(msg, id = s.id) {
@@ -159,11 +177,11 @@ function board(changed) {
     b.innerHTML =
       (t.type
         ? icons[t.type] + t.name
-        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : id + 1 + " " + "★".repeat(s.level[i])}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
+        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : id + 1 + " " + structures(i).map(stamp).join("")}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
       (p.length ? `<span class="pins">${p.map(pawn).join("")}</span>` : "");
     b.title = [
       t.name,
-      id >= 0 ? s.players[id].name : "",
+      id >= 0 ? s.players[id].name + " · " + summary(i) : "",
       ...p.map((k) => s.players[k].name),
     ]
       .filter(Boolean)
@@ -189,6 +207,8 @@ $("#speed").onclick = () => {
 };
 let balances = [];
 function render() {
+  if (!s.event) beginRound();
+  showEvent();
   displayPace();
   try {
     localStorage.setItem(key, JSON.stringify(s));
@@ -201,7 +221,7 @@ function render() {
   $("#players").innerHTML = s.players
     .map(
       (p, i) =>
-        `<button style="--c:${colors[i]}" class="person ${s.id === i ? "active" : ""}">${pawn(i)}<b>${p.name}</b><em>${line("build")}${owned(i).length}</em><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
+        `<button style="--c:${colors[i]}" class="person ${s.id === i ? "active" : ""}">${pawn(i)}<b>${p.name}</b>${partner(i) === undefined ? "" : dot(partner(i))}<em>${line("build")}${owned(i).length}</em><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
     )
     .join("");
   document
@@ -229,6 +249,9 @@ function render() {
   $("#log").innerHTML = s.log
     .map(([msg, i]) => "<div>" + dot(i) + msg + "</div>")
     .join("");
+  $("#pact").innerHTML =
+    pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
+  $("#pact").onclick = lock(pact);
   $("#break").innerHTML =
     line("break") + "Yıkım" + (me().rights ? " (" + me().rights + ")" : "");
   for (const b of document.querySelectorAll("#actions button"))
@@ -277,7 +300,7 @@ function profile(i) {
       (owned(i)
         .map(
           (k) =>
-            `<p>${tiles[k].name} ${"★".repeat(s.level[k])} · Kira ${money(rent(k))}</p>`,
+            `<p>${tiles[k].name} ${summary(k)} · Kira ${money(rent(k))}</p>`,
         )
         .join("") || "Henüz şehir yok."),
     [
@@ -301,11 +324,11 @@ function detail(i) {
   if (t.type)
     return show(t.name, "<p>" + special[t.type] + "</p>", undefined, t.type);
   const buttons = [["Kapat", close]];
-  if (o === s.id && s.phase !== "over" && s.level[i] < 3)
+  if (o === s.id && s.phase !== "over" && structures(i).length < 3)
     buttons.push(["İnşa et", () => build(i), true]);
   show(
     t.name,
-    `<p>${o < 0 ? "Satılık" : dot(o) + " " + s.players[o].name} · ${money(t.price)}</p><p>Kira ‧ ${money(rent(i))}<br>Bina ‧ ${s.level[i]} / 3</p><p>İki kat kira için aynı renkteki tüm şehirleri topla.</p>`,
+    `${specialty(i)}<p>${o < 0 ? "Satılık" : dot(o) + " " + s.players[o].name} · ${money(t.price)}</p><p>Kira ‧ ${money(rent(i))}<br>Yapılar ‧ ${summary(i)}<br>Toplam değer ‧ ${money(propertyValue(i))}${allied(s.id, o) ? "<br>İttifak kirası ‧ " + money(Math.round(rent(i) / 2)) : ""}</p><p>İki kat kira için aynı renkteki tüm şehirleri topla.</p>`,
     buttons,
   );
 }
@@ -381,9 +404,9 @@ $("#rules").onclick = () =>
     "Nasıl oynanır?",
     `<p>Dört kişi aynı ekrandan sırayla oynar. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. İhalede herkes sırayla en az 100 ₺ artırır ya da çekilir. Rakibin şehrine gelirsen kira ödersin.</p>
-<p><b>2. Şehirlerini geliştir.</b> Her bina 500 ₺ tutar ve kirayı 400 ₺ artırır. Üç bina sınırı var. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, bina yıldızları ve kira görünür.</p>
-<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Binalar şehirle birlikte devredilir. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
-<p><b>4. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
+<p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
+<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
+<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
 <p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
@@ -470,13 +493,13 @@ const cards = [
 ];
 function charge(amount, to = -1) {
   const p = me(),
-    value = (i) => tiles[i].price + 500 * s.level[i];
+    value = (i) => propertyValue(i);
   for (const i of owned(s.id).sort((a, b) => value(a) - value(b))) {
     if (p.cash >= amount) break;
     const proceeds = value(i) / 2;
     p.cash += proceeds;
     s.owner[i] = -1;
-    s.level[i] = 0;
+    s.buildings[i] = [];
     log(tiles[i].name + " bankaya satıldı: " + money(proceeds));
   }
   const paid = Math.min(amount, p.cash);
@@ -484,6 +507,7 @@ function charge(amount, to = -1) {
   if (to >= 0) s.players[to].cash += paid;
   if (paid < amount) {
     p.out = true;
+    s.pacts = s.pacts.filter((pair) => !pair.includes(s.id));
     log(p.name + " iflas etti.");
   }
   return paid;
@@ -514,13 +538,13 @@ function resolve() {
         () => {
           s.owner[i] = s.id;
           p.cash -= t.price;
-          end(p.name + " " + t.name + " şehrini aldı. −" + money(t.price));
+          end(p.name + " " + t.name + " mülkünü aldı. −" + money(t.price));
         },
         true,
       ]);
     return show(
       t.name,
-      `<div class="deed" style="background:${bands[t.group]}"></div><p>Satış fiyatı ‧ ${money(t.price)}<br>Kira ‧ ${money(rent(i))}</p><p>${afford ? "Satın alırsan kalan paran: " + money(p.cash - t.price) : "Bu şehir için yeterli paran yok."}</p>`,
+      `<div class="deed" style="background:${bands[t.group]}"></div>${specialty(i)}<p>Satış fiyatı ‧ ${money(t.price)}<br>Kira ‧ ${money(rent(i))}</p><p>${afford ? "Satın alırsan kalan paran: " + money(p.cash - t.price) : "Bu şehir için yeterli paran yok."}</p>`,
       buttons,
       "",
       true,
@@ -542,8 +566,17 @@ function resolve() {
     });
   }
   if (o >= 0 || ["tax", "jail"].includes(t.type)) {
-    const cost = o >= 0 ? rent(i) : t.type === "tax" ? 500 : 400;
-    const reason = o >= 0 ? s.players[o].name + " için kira" : t.name;
+    const cost =
+      o >= 0
+        ? Math.round(rent(i) / (allied(s.id, o) ? 2 : 1))
+        : t.type === "tax"
+          ? 500
+          : 400;
+    const reason =
+      o >= 0
+        ? s.players[o].name +
+          (allied(s.id, o) ? " için ittifak kirası" : " için kira")
+        : t.name;
     if (factor() >= 2 && p.cash >= cost) {
       charge(cost, o);
       return end(p.name + " · " + reason + " −" + money(cost));
@@ -584,7 +617,7 @@ async function roll() {
   $("#roll").disabled = true;
   $("#rules").disabled = true;
   $("#dice").classList.add("spin");
-  const scene = $("#scene");
+  const scene = $("#throw");
   scene.innerHTML = '<div id="cast"></div>';
   for (let i = 0; i < Math.ceil(8 / factor()); i++) {
     s.dice = [1 + random(6), 1 + random(6)];
@@ -657,6 +690,7 @@ function next() {
     if (s.id === 0) {
       if (s.round >= s.limit) return results();
       s.round++;
+      beginRound();
     }
   } while (me().out);
   s.phase = "roll";
@@ -695,49 +729,12 @@ function results() {
 $("#roll").onclick = lock(() =>
   ({ roll, end: next, over: results, land: resolve })[s.phase](),
 );
-const options = (ids) =>
-  ids
-    .map(
-      (i) =>
-        `<option value="${i}">${tiles[i].name} · ${s.level[i]} bina</option>`,
-    )
-    .join("");
-function build(city) {
-  const list = owned(s.id).filter((i) => s.level[i] < 3);
-  if (!list.length)
-    return info(
-      "İnşa et",
-      "Önce bir şehir satın al. Bir şehre en fazla üç bina kurabilirsin.",
-    );
-  if (me().cash < 500) return info("İnşa et", "Bir bina için 500 ₺ gerekiyor.");
-  show(
-    "Bina kur",
-    "<p>Bir bina 500 ₺ tutar. Kira en az 400 ₺ artar.</p><select>" +
-      options(list) +
-      "</select>",
-    [
-      ["Vazgeç", close],
-      [
-        "İnşa et",
-        () => {
-          const i = +modal.querySelector("select").value;
-          s.level[i]++;
-          me().cash -= 500;
-          log(tiles[i].name + " için bina kuruldu. Kira " + money(rent(i)));
-          close();
-          render();
-          beep();
-        },
-        true,
-      ],
-    ],
-  );
-  if (list.includes(city)) modal.querySelector("select").value = city;
-}
 $("#build").onclick = lock(build);
 $("#break").onclick = lock(() => {
   const list = tiles.flatMap((_, i) =>
-    s.level[i] && s.owner[i] !== s.id ? [i] : [],
+    structures(i).length && s.owner[i] !== s.id && !allied(s.id, s.owner[i])
+      ? [i]
+      : [],
   );
   if (!me().rights)
     return info(
@@ -747,18 +744,18 @@ $("#break").onclick = lock(() => {
   if (!list.length)
     return info(
       "Henüz hedef yok",
-      "Rakiplerin bina kurunca yıkım hakkını kullanabilirsin. Kalan hak: " +
+      "İttifak dışındaki rakiplerin yapı kurunca hakkını kullanabilirsin. Kalan hak: " +
         me().rights,
     );
   show(
     "Yıkım zamanı",
-    "<p>Seçtiğin şehirde bir bina yıkılır. Kalan hak: " +
+    "<p>Seçtiğin mülkte en son kurulan yapı yıkılır. Kalan hak: " +
       me().rights +
       "</p><select>" +
       list
         .map(
           (i) =>
-            `<option value="${i}">${tiles[i].name} · ${s.players[s.owner[i]].name}</option>`,
+            `<option value="${i}">${tiles[i].name} · ${projects[structures(i).at(-1)].name} · ${s.players[s.owner[i]].name}</option>`,
         )
         .join("") +
       "</select>",
@@ -768,9 +765,25 @@ $("#break").onclick = lock(() => {
         "Binayı yık",
         () => {
           const i = +modal.querySelector("select").value;
-          s.level[i]--;
+          const removed = structures(i).pop();
           me().rights--;
-          endAction(me().name + " bir bina yıktı: " + tiles[i].name);
+          endAction(
+            me().name +
+              " yıktı · " +
+              tiles[i].name +
+              " / " +
+              projects[removed].name,
+          );
+          motion(
+            document.querySelectorAll(".tile")[i],
+            [
+              { transform: "rotate(-6deg)" },
+              { transform: "rotate(5deg) scale(.91)" },
+              { transform: "rotate(-3deg)" },
+              { transform: "none" },
+            ],
+            450,
+          );
         },
         true,
       ],
@@ -785,6 +798,7 @@ function endAction(msg) {
   beep(740);
 }
 $("#trade").onclick = lock(trade);
+setupTheme();
 render();
 if (s.phase === "land") resolve();
 if (s.phase === "over") results();

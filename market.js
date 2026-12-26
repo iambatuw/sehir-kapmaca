@@ -7,8 +7,7 @@ function trade() {
   }
   reset();
   const title = (d) => dot(d.id) + " " + s.players[d.id].name;
-  const value = (d) =>
-    d.ids.reduce((sum, i) => sum + tiles[i].price + 500 * s.level[i], d.cash);
+  const value = (d) => d.ids.reduce((sum, i) => sum + propertyValue(i), d.cash);
   function column(d, j) {
     const p = s.players[d.id];
     return `<div class="side"><b>${title(d)}</b><small>Nakit · ${money(p.cash)}</small>
@@ -16,7 +15,7 @@ function trade() {
    owned(d.id)
      .map(
        (i) =>
-         `<label style="--stripe:${bands[tiles[i].group]}"><input type="checkbox" value="${i}" ${d.ids.includes(i) ? "checked" : ""}><span>${tiles[i].name}<small>${money(tiles[i].price + s.level[i] * 500)} · ${s.level[i]} bina</small></span></label>`,
+         `<label style="--stripe:${bands[tiles[i].group]}"><input type="checkbox" value="${i}" ${d.ids.includes(i) ? "checked" : ""}><span>${tiles[i].name}<small>${money(propertyValue(i))} · ${summary(i)}</small></span></label>`,
      )
      .join("") || "<small>Mülk yok. Para teklif edebilirsin.</small>"
  }</div>
@@ -65,7 +64,7 @@ function trade() {
       to = deal[1 - author];
     const list = (d) =>
       [
-        ...d.ids.map((i) => tiles[i].name + " (" + s.level[i] + " bina)"),
+        ...d.ids.map((i) => tiles[i].name + " (" + summary(i) + ")"),
         d.cash ? money(d.cash) : "",
       ]
         .filter(Boolean)

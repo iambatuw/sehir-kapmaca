@@ -12,6 +12,24 @@ Dört kişinin aynı bilgisayarda sırayla oynadığı Türkçe şehir ticareti 
 
 Saat düğmesi otomatik, 1×, 2× ve 4× arasında geçiş yapar. Otomatik modda 5. turda hız ikiye, 10. turda üçe çıkar. Hızlı modda nakit yeterliyse kira, vergi ve hapis ücreti doğrudan ödenir.
 
+## Yatırımlar ve ittifaklar
+
+Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
+
+| Yapı | Fiyat | Ek kira | Normal tur geliri |
+| --- | ---: | ---: | ---: |
+| Konut | 500 ₺ | 400 ₺ | 0 ₺ |
+| Şirket | 650 ₺ | 200 ₺ | 65 ₺ |
+| Fabrika | 900 ₺ | 150 ₺ | 130 ₺ |
+| AVM | 1.050 ₺ | 520 ₺ | 50 ₺ |
+| Otel | 1.200 ₺ | 850 ₺ | 0 ₺ |
+
+Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı en son kurulan yapıyı kaldırır.
+
+**İttifak** ile tek bir oyuncuya davet gönderin. Kabul edilirse iki oyuncu birbirine yarı kira öder ve birbirinin yapılarını yıkamaz. **Ortak** düğmesiyle ayrılabilirsiniz. Kazanan bireysel servet üzerinden belirlenir.
+
+Üstteki ay veya güneş düğmesiyle temayı değiştirin. Seçiminiz iki haritada da geçerli olur. Önceki sürümün kayıtlarındaki binalar konut olarak korunur.
+
 ## Masada
 
 - Boş mülkü **İhale** ile açık artırmaya çıkarın. En az 100 ₺ artırın veya çekilin. Son teklifi veren kazanır.

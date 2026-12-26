@@ -13,13 +13,17 @@
       </div>
       <button id="speed" title="Animasyon hızını değiştir"></button
       ><button id="rules" aria-label="Nasıl oynanır?">Nasıl oynanır?</button>
-      <button id="sound" aria-label="Ses"></button>
+      <button id="theme"></button><button id="sound" aria-label="Ses"></button>
       <button id="settings" aria-label="Oyun ayarları"></button>
     </nav>
   </header>
   <main>
     <section id="board" aria-label="Oyun tahtası">
-      <div id="scene"></div>
+      <div id="scene">
+        <div id="night"></div>
+        <div id="throw"></div>
+        <button id="event"></button>
+      </div>
     </section>
     <aside>
       <section id="roster">
@@ -34,7 +38,7 @@
         </div>
         <div id="actions">
           <button id="trade">Ticaret</button><button id="build">İnşa et</button
-          ><button id="break">Yıkım</button>
+          ><button id="pact"></button><button id="break">Yıkım</button>
         </div>
       </section>
       <section id="news">
@@ -46,5 +50,7 @@
   <dialog aria-labelledby="title"></dialog>
   <script src="art.js"></script>
   <script src="market.js"></script>
+  <script src="economy.js"></script>
+  <script src="night.js"></script>
   <script src="game.js"></script>
 </html>
