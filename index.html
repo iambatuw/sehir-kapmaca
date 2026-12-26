@@ -3,11 +3,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6.1" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
-      <button id="localGame"></button><button id="online">Çevrimiçi</button>
+      <button id="online">Çevrimiçi</button>
       <div id="maps">
         <button id="istanbul">İstanbul</button
         ><button id="tekirdag">Tekirdağ</button>
@@ -15,7 +15,11 @@
       <button id="speed" title="Animasyon hızını değiştir"></button
       ><button id="rules" aria-label="Nasıl oynanır?">Nasıl oynanır?</button>
       <button id="theme"></button><button id="sound" aria-label="Ses"></button>
-      <button id="settings" aria-label="Oyun ayarları"></button>
+      <button
+        id="settings"
+        aria-label="Yerel oyun ayarları"
+        title="Yerel oyun · Oyuncular ve tur sayısı"
+      ></button>
     </nav>
   </header>
   <main>
@@ -42,20 +46,16 @@
           ><button id="pact"></button><button id="break">Yıkım</button>
         </div>
       </section>
-      <section id="news">
-        <h2>Son hamleler<button id="history">Geçmiş</button></h2>
-        <ol id="log" aria-label="Son hamleler"></ol>
-        <span class="sr" id="announce" aria-live="polite"></span>
-      </section>
+      <span class="sr" id="announce" aria-live="polite"></span>
     </aside>
   </main>
   <dialog aria-labelledby="title"></dialog>
-  <script src="art.js"></script>
-  <script src="market.js"></script>
-  <script src="economy.js"></script>
-  <script src="night.js"></script>
-  <script src="peerjs.min.js"></script>
-  <script src="rooms.js"></script>
-  <script src="journal.js"></script>
-  <script src="game.js"></script>
+  <script src="art.js?v=6.1"></script>
+  <script src="market.js?v=6.1"></script>
+  <script src="economy.js?v=6.1"></script>
+  <script src="night.js?v=6.1"></script>
+  <script src="peerjs.min.js?v=6.1"></script>
+  <script src="rooms.js?v=6.1"></script>
+  <script src="journal.js?v=6.1"></script>
+  <script src="game.js?v=6.1"></script>
 </html>

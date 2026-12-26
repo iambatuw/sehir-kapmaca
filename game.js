@@ -162,8 +162,7 @@ for (const id of ["rules", "trade", "build", "break"])
   $("#" + id).insertAdjacentHTML("afterbegin", line(id));
 $("#logo").innerHTML = icons.logo;
 $("#settings").innerHTML = line("settings");
-for (const id of ["roster", "news"])
-  $("#" + id + " h2").insertAdjacentHTML("afterbegin", line(id));
+$("#roster h2").insertAdjacentHTML("afterbegin", line("roster"));
 tiles.forEach((t, i) => {
   const b = document.createElement("button");
   b.className = "tile " + (t.type ? "special " + t.type : "");
@@ -272,7 +271,7 @@ function render() {
   dice();
   $("#sound").innerHTML = line(sound ? "sound" : "mute");
   $("#sound").title = sound ? "Sesi kapat" : "Sesi aç";
-  $("#localGame").textContent = "Yerel · " + s.players.length + " kişi";
+
   document.body.dataset.seats = s.players.length;
   $("#round").textContent = "Tur " + s.round + " / " + s.limit;
   $("#players").innerHTML = s.players
@@ -308,7 +307,7 @@ function render() {
   $("#roll").textContent =
     { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
     "Devam et";
-  refreshJournal();
+  announceMove();
   $("#pact").innerHTML =
     pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
   $("#pact").onclick = lock(pact);
@@ -502,8 +501,8 @@ function settings() {
       commit();
   }
 }
-$("#settings").onclick = $("#localGame").onclick = lock(settings);
-$("#history").onclick = lock(openJournal);
+$("#settings").onclick = lock(settings);
+
 $("#sound").onclick = () => {
   sound = !sound;
   try {
@@ -516,7 +515,7 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Yerel menüsünden 2–6 kişi ve tur sayısını seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p>Sağ üstteki ayarlardan 2–6 kişi ve tur sayısını seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede sıran geldiğinde en az 100 ₺ artır veya ücretsiz çekil. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>

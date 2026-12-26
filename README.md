@@ -4,7 +4,7 @@
 
 Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyunu.
 
-**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. **Yerel** düğmesinden oyuncu sayısını, isimleri ve süreyi seçin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
+**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Sağ üstteki **Yerel oyun ayarları** düğmesinden oyuncu sayısını, isimleri ve süreyi seçin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
 
 ## Çevrimiçi oda
 
@@ -14,10 +14,6 @@ Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyu
 4. Oda sahibi sekmesini açık tutmalıdır. Konuk koparsa maç bekler. Konuk aynı tarayıcı profilinden aynı kodla tekrar katılabilir. Oda sahibi ayrılırsa çevrimiçi maç biter. Yerel kayıtlar korunur.
 
 Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'in genel sinyal hizmeti kullanılır. Arkadaşlar arasında doğrudan ağ bağlantısı IP adreslerini karşılıklı görünür kılabilir. Kısıtlı ağlarda bağlantı kurulamayabilir. Oyun durumu oda sahibinin tarayıcısında yönetilir. Ayrı bir oyun sunucusu veya çevrimiçi kayıt yoktur. Lisans için PeerJS-LICENSE.txt dosyasına bakın.
-
-## Son hamleler
-
-En yeni hamle üstte görünür. **Geçmiş** ile son 240 kaydı tura veya oyuncuya göre süzebilirsiniz. Tur başındaki bireysel gelir ve kesintiler geçmişte yer alır. Eski sürümlerin kaydetmediği tur bilgileri önceki kayıt başlığı altında görünür.
 
 ## Sürpriz ihale
 

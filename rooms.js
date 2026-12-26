@@ -62,7 +62,7 @@ function roomForm() {
  <p id="roomHint" role="alert"></p>
  <button id="joinRoom" class="gold">Kodla katıl</button>
  <div class="hostOptions"><label>Oda kapasitesi<select id="capacity">${[2, 3, 4, 5, 6].map((n) => '<option value="' + n + '" ' + (n === 6 ? "selected" : "") + ">" + n + " kişi</option>").join("")}</select></label>
- <label>Oyun süresi<select id="roomLimit">${turnOptions(s.limit)}</select></label></div>
+ <label>Oyun süresi<select id="roomLimit">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${s.limit === n ? "selected" : ""}>${n} tur</option>`).join("")}</select></label></div>
  <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"}</button>
  <small>Oda sahibi sekmesini açık tutmalı. Bağlantı doğrudan tarayıcılar arasında kurulur. Kodu yalnızca arkadaşlarınla paylaş.</small>`,
     [["Yerel oyuna dön", close]],
@@ -104,7 +104,14 @@ function connectRoom(host) {
       "Bu tarayıcı çevrimiçi bağlantı kuramıyor. Güncel Chrome veya Firefox ile dene.",
     );
   const id = "sehir-kapmaca-v4-" + code;
-  const peer = (room.peer = new Peer(host ? id : undefined, { secure: true }));
+  let peer;
+  try {
+    peer = room.peer = new Peer(host ? id : undefined, { secure: true });
+  } catch {
+    return roomError(
+      "Tarayıcı çevrimiçi bağlantı başlatamadı. WebRTC erişimini kontrol et.",
+    );
+  }
   peer.on("error", (e) => {
     if (room.error || room.leaving) return;
     if (e.type === "peer-unavailable")
@@ -285,7 +292,7 @@ function enterMatch(map) {
     );
   }
   $("#settings").disabled = true;
-  $("#localGame").hidden = true;
+
   $("#online").textContent = room.code + " · Ayrıl";
   $("#online").onclick = leaveMatch;
   window.addEventListener("pagehide", () => room.peer?.destroy());
