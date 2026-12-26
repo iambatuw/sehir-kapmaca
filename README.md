@@ -17,7 +17,7 @@ Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'
 
 ## Sürpriz ihale
 
-İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. Başlangıç fiyatı 100 ₺. Kazanan son teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
+İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. İhaleyi açmadan **Pas geç** seçeneğiyle devam edebilirsiniz. Başlangıç fiyatı 100 ₺. Sıranız geldiğinde teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. Kazanan son teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
 
 ## Haritalar ve hız
 
@@ -44,6 +44,8 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 Üstteki ay veya güneş düğmesiyle temayı değiştirin. Seçiminiz iki haritada da geçerli olur. Önceki sürümün kayıtlarındaki binalar konut olarak korunur.
 
 ## Masada
+
+- Tilki, kedi, kurbağa ve baykuş farklı oyuncuları temsil eder. Oyuncu listesindeki bir ismin üzerine gelerek konumunu bulun. Renk şeridindeki numara mülkün sahibini gösterir. Kareye tıklayarak oradaki oyuncuları ve aynı renk grubunun sahiplerini görebilirsiniz.
 
 - Boş mülkü **İhale** ile açık artırmaya çıkarın. En az 100 ₺ artırın veya çekilin. Son teklifi veren kazanır.
 - Pazarlık masasında iki tarafın vereceği mülkleri işaretleyin. Fiyat farkını ödeyen tarafa para ekleyin. Karşı taraf teklifi kabul edebilir, reddedebilir veya değiştirerek geri gönderebilir.

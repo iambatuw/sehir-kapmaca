@@ -99,7 +99,7 @@ function connectRoom(host) {
     return roomError(
       "Bu tarayıcı çevrimiçi bağlantı kuramıyor. Güncel Chrome veya Firefox ile dene.",
     );
-  const id = "sehir-kapmaca-v2-" + code;
+  const id = "sehir-kapmaca-v3-" + code;
   const peer = (room.peer = new Peer(host ? id : undefined, { secure: true }));
   peer.on("error", (e) => {
     if (room.error || room.leaving) return;
@@ -326,7 +326,7 @@ function lockBoard() {
   for (const b of document.querySelectorAll("#actions button"))
     b.disabled = !!blocked || s.phase === "over" || me().out;
   $(".person:nth-child(" + (room.seat + 1) + ")")?.classList.add("self");
-  if (s.phase !== "over")
+  if (s.phase !== "over" && !s.auction)
     $("#turn").innerHTML =
       dot(s.id) + (yours ? "Sıra sende" : me().name + " oynuyor");
 }
@@ -341,7 +341,7 @@ function decorateDialog() {
     $("#connection").textContent ||
     (mine ? "Karar sende" : s.players[id].name + " karar veriyor…");
   const quit = document.createElement("button");
-  quit.textContent = "Ayrıl";
+  quit.textContent = "Odadan ayrıl";
   quit.onclick = leaveMatch;
   note.append(quit);
   modal.prepend(note);
@@ -432,6 +432,7 @@ function applyStep(step) {
     if (typeof step.numbers[j] !== "string") return false;
     if (input.id === "bid" && step.index === 0) continue;
     input.value = step.numbers[j];
+    if (input.id === "bid") input.oninput();
     if (!input.checkValidity()) return false;
   }
   modal

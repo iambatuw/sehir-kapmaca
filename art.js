@@ -50,10 +50,18 @@ function line(k) {
   );
 }
 const colors = ["#ff5158", "#429bff", "#37ce89", "#af76ff"];
+const aliases = ["Kızıl Tilki", "Mavi Kedi", "Yeşil Kurbağa", "Mor Baykuş"];
 function pawn(i) {
-  return svg(
-    `<path fill="${colors[i]}" d="M10 49q0-4 6-7l9-16a14 14 0 1 1 14 0l9 16q6 3 6 7v4c-2 10-42 10-44 0Z"/><path fill="#151442" opacity=".22" stroke="none" d="M39 6q9 16-9 21l8 16-26 7q18 14 41 2l-1-6-5-4-9-16q14-10 1-20"/><path d="M11 48q19 10 42 0"/><path stroke="#fff" stroke-width="4" d="M25 14q1-5 6-5M21 43l6-11"/>`,
-  );
+  const eyes =
+    '<g fill="#101e34" stroke="none"><ellipse cx="22" cy="32" rx="3" ry="4"/><ellipse cx="42" cy="32" rx="3" ry="4"/></g>';
+  const body = [
+    `<path fill="#ff6051" d="M8 27 6 5q12 2 19 11a27 27 0 0 1 14 0Q46 7 58 5l-2 22 5 13-23 17q-6 4-12 0L3 40Z"/><path fill="#ffead3" stroke="none" d="M6 39q16-7 26 6 10-13 26-6L36 55q-4 4-8 0Z"/><path fill="#182644" d="M28 45h8l-4 4Z"/>${eyes}`,
+    `<path fill="#55b4ff" d="M6 28 7 6l16 10q9-3 18 0L57 6l1 22q10 29-26 30Q-4 57 6 28Z"/><path d="M32 16v6m-9-5 2 5m16-5-2 5M2 37l12 2M2 45l12-2m48-6-12 2m12 6-12-2"/><ellipse cx="32" cy="43" rx="13" ry="9" stroke="none" fill="#ecfaff"/><path d="M25 43q4 4 7-1 3 5 7 1m-9-4h4l-2 3Z"/>${eyes}`,
+    '<path fill="#52d698" d="M6 29Q0 7 18 7q9 0 13 9h2q4-9 13-9 18 0 12 22 12 28-26 29Q-6 57 6 29Z"/><g fill="white" stroke-width="2"><circle cx="18" cy="22" r="10"/><circle cx="46" cy="22" r="10"/></g><g fill="#142746"><circle cx="19" cy="23" r="3"/><circle cx="45" cy="23" r="3"/></g><path fill="#ff8799" d="M18 38q14 4 28 0-14 23-28 0Z"/>',
+    '<path fill="#b48afa" d="M9 23 5 5l19 8q8-3 16 0L59 5l-4 18q12 35-23 36Q-3 58 9 23Z"/><g fill="#fff2ce" stroke-width="2"><circle cx="20" cy="31" r="13"/><circle cx="44" cy="31" r="13"/></g><path fill="#ffc435" d="M26 40l6-5 6 5-6 9Z"/>' +
+      eyes,
+  ][i];
+  return svg(body);
 }
 function die(n) {
   return svg(

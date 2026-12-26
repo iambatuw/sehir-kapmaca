@@ -6,7 +6,7 @@ function trade() {
     deal = [s.id, target].map((id) => ({ id, ids: [], cash: 0 }));
   }
   reset();
-  const title = (d) => dot(d.id) + " " + s.players[d.id].name;
+  const title = (d) => identity(d.id);
   const value = (d) => d.ids.reduce((sum, i) => sum + propertyValue(i), d.cash);
   function column(d, j) {
     const p = s.players[d.id];
@@ -117,7 +117,8 @@ function auction(i) {
   let bidders = s.players.flatMap((p, id) =>
     !p.out && p.cash >= 100 ? [id] : [],
   );
-  let bid = 0,
+  let withdrawn = s.auction?.withdrawn || [],
+    bid = 0,
     leader = -1,
     turn = s.id;
   if (s.auction) ({ bidders, bid, leader, turn } = s.auction);
@@ -142,22 +143,42 @@ function auction(i) {
       do {
         turn = (turn + 1) % s.players.length;
       } while (!bidders.includes(turn));
-    s.auction = { i, bidders, bid, leader, turn };
+    s.auction = { i, bidders, bid, leader, turn, withdrawn };
     render();
     const p = s.players[turn];
+    const min = bid + 100;
+    const status = (id) =>
+      id === turn
+        ? "Teklif sırası"
+        : id === leader
+          ? "En yüksek teklif"
+          : s.players[id].out
+            ? "Elendi"
+            : bidders.includes(id)
+              ? "Bekliyor"
+              : withdrawn.includes(id)
+                ? "Çekildi"
+                : "Bakiye yetersiz";
     show(
       name + " ihalesi",
-      `<p>Liste fiyatı · ${money(tiles[i].price)}</p><p>${leader < 0 ? "Açılış 100 ₺" : s.players[leader].name + " önde · " + money(bid)}</p><h3>${dot(turn)} ${p.name} · ${money(p.cash)}</h3><label>Teklif (₺)<input id="bid" type="number" min="${bid + 100}" max="${p.cash}" required value="${bid + 100}"></label>`,
+      `<div class="bidFacts"><span>Liste fiyatı<b>${money(tiles[i].price)}</b></span><span>Tur kirası<b>${money(rent(i))}</b></span><span>${leader < 0 ? "Açılış" : "En yüksek teklif"}<b>${money(bid || min)}</b></span></div>
+    <div class="bidders">${s.players.map((x, id) => `<div style="--c:${colors[id]}" class="${id === turn ? "deciding" : id === leader ? "leading" : ""}">${identity(id)}<small>${status(id)}</small></div>`).join("")}</div>
+    <div class="bidTurn"><b>${p.name} teklif veriyor</b><span>Nakit ${money(p.cash)}</span></div>
+    <label for="bid">Teklifin (₺) · En az ${money(min)}</label>
+    <div class="bidForm"><input id="bid" type="number" min="${min}" max="${p.cash}" required value="${min}">
+    ${[100, 250, 500].map((n) => `<button data-raise="${n}" ${bid + n > p.cash ? "disabled" : ""}>+${n}</button>`).join("")}</div>
+    <p id="remaining"></p><small>Çekilmek ücretsizdir. Bu ihaleye tekrar katılamazsın.</small>`,
       [
         [
           "Çekil",
           () => {
+            withdrawn.push(turn);
             bidders = bidders.filter((id) => id !== turn);
             cycle();
           },
         ],
         [
-          "Artır",
+          "Teklif ver",
           () => {
             if (!$("#bid").reportValidity()) return;
             if (leader >= 0) bidders.push(leader);
@@ -171,6 +192,34 @@ function auction(i) {
       "",
       true,
     );
+    modal.classList.add("auction");
+    const input = $("#bid");
+    input.oninput = () => {
+      $("#remaining").textContent = input.validity.valid
+        ? "Kazanırsan kalan nakit " + money(p.cash - Number(input.value))
+        : "Teklif " +
+          money(min) +
+          " ile " +
+          money(p.cash) +
+          " arasında tam sayı olmalı.";
+      modal.querySelector(".gold").disabled = !input.validity.valid;
+      modal
+        .querySelectorAll("[data-raise]")
+        .forEach((b) =>
+          b.setAttribute(
+            "aria-pressed",
+            Number(input.value) === bid + Number(b.dataset.raise),
+          ),
+        );
+    };
+    modal.querySelectorAll("[data-raise]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          input.value = bid + Number(b.dataset.raise);
+          input.oninput();
+        }),
+    );
+    input.oninput();
     modal.dataset.actor = turn;
   }
   cycle(!!s.auction);

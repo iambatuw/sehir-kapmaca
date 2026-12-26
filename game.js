@@ -76,7 +76,7 @@ function fresh(limit = 20, custom = []) {
     buildings: names.map(() => []),
     pacts: [],
     players: colors.map((_, i) => ({
-      name: custom[i] || "Oyuncu " + (i + 1),
+      name: custom[i] || aliases[i],
       cash: 5000,
       pos: 0,
       rights: 0,
@@ -100,6 +100,13 @@ if (!s.buildings) {
   s.event = "legacy";
   s.statement = [];
 }
+s.players.forEach((p, i) => {
+  if (
+    p.name === "Oyuncu " + (i + 1) &&
+    !s.players.some((q) => q.name === aliases[i])
+  )
+    p.name = aliases[i];
+});
 happenings.legacy = [
   "Oyun devam ediyor",
   "Yeni turda ortak olaylar başlayacak.",
@@ -167,20 +174,61 @@ tiles.forEach((t, i) => {
   b.onclick = lock(() => detail(i));
   $("#board").append(b);
 });
+function portrait(i) {
+  return `<span class="portrait" style="--c:${colors[i]}">${pawn(i)}<i>${i + 1}</i></span>`;
+}
+function identity(i) {
+  return `<span class="identity">${portrait(i)}<b>${s.players[i].name}</b></span>`;
+}
+function atTile(i) {
+  const list = s.players.flatMap((p, id) =>
+    !p.out && p.pos === i ? [identity(id)] : [],
+  );
+  return list.length
+    ? '<div class="visitors"><small>Bu karedekiler</small>' +
+        list.join("") +
+        "</div>"
+    : "";
+}
+function propertySheet(i) {
+  const t = tiles[i],
+    owner = s.owner[i],
+    viewer = room.playing ? room.seat : s.id;
+  const group = tiles.flatMap((x, j) => (x.group === t.group ? [j] : []));
+  const discount = allied(viewer, owner);
+  return `<div class="titleBand" style="background:${bands[t.group]}"></div>
+ <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
+ <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>Yapılar · ${structures(i).length}/3<b>${summary(i)}</b></div></div>
+ ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
+ ${specialty(i)}
+ <h3>${owner >= 0 && group.every((j) => s.owner[j] === owner) ? "Grup tamamlandı · 2 kat kira" : "2 kat kira için gereken mülkler"}</h3>
+ ${group.map((j) => `<div class="groupLine"><b>${tiles[j].name}</b>${s.owner[j] < 0 ? "<span>Satılık</span>" : identity(s.owner[j])}</div>`).join("")}
+ ${atTile(i)}`;
+}
+function trackPlayer(i, on) {
+  const player = s.players[i];
+  if (player.out) return;
+  const tile = document.querySelectorAll(".tile")[player.pos];
+  tile.style.setProperty("--who", colors[i]);
+  tile.classList.toggle("locate", on);
+}
 function board(changed) {
   document.querySelectorAll(".tile").forEach((b, i) => {
     if (changed && !changed.includes(i)) return;
     const t = tiles[i],
       id = s.owner[i],
       p = s.players.flatMap((x, k) => (!x.out && x.pos === i ? [k] : []));
+    b.classList.remove("locate");
     b.classList.toggle("long", t.name.length > 10);
     b.style.setProperty("--owner", colors[id] || "transparent");
     b.classList.toggle("owned", id >= 0);
     b.innerHTML =
       (t.type
         ? icons[t.type] + t.name
-        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : id + 1 + " " + structures(i).map(stamp).join("")}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
-      (p.length ? `<span class="pins">${p.map(pawn).join("")}</span>` : "");
+        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : `<i class="badge" style="--c:${colors[id]}">${id + 1}</i>` + structures(i).map(stamp).join("")}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
+      (p.length
+        ? `<span class="pins">${p.map((k) => pawn(k).replace("<svg ", `<svg class="piece${k === s.id ? " current" : ""}" `)).join("")}</span>`
+        : "");
     b.title = [
       t.name,
       id >= 0 ? s.players[id].name + " · " + summary(i) : "",
@@ -188,6 +236,7 @@ function board(changed) {
     ]
       .filter(Boolean)
       .join(" · ");
+    b.setAttribute("aria-label", b.title);
   });
 }
 function dice() {
@@ -223,12 +272,14 @@ function render() {
   $("#players").innerHTML = s.players
     .map(
       (p, i) =>
-        `<button style="--c:${colors[i]}" class="person ${s.id === i ? "active" : ""}">${pawn(i)}<b>${p.name}</b>${partner(i) === undefined ? "" : dot(partner(i))}<em>${line("build")}${owned(i).length}</em><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
+        `<button style="--c:${colors[i]}" class="person ${(s.auction?.turn ?? s.id) === i ? "active" : ""}">${portrait(i)}<span class="playerText"><b>${p.name}</b><small>${p.out ? "Elendi" : tiles[p.pos].name + " · " + owned(i).length + " mülk"}</small></span><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
     )
     .join("");
-  document
-    .querySelectorAll(".person")
-    .forEach((b, i) => (b.onclick = lock(() => profile(i))));
+  document.querySelectorAll(".person").forEach((b, i) => {
+    b.onclick = lock(() => profile(i));
+    b.onmouseenter = b.onfocus = () => trackPlayer(i, true);
+    b.onmouseleave = b.onblur = () => trackPlayer(i, false);
+  });
 
   document.querySelectorAll(".person").forEach((b, i) => {
     const change = s.players[i].cash - balances[i];
@@ -245,6 +296,9 @@ function render() {
     s.phase === "over"
       ? "Oyun bitti"
       : dot(s.id) + me().name + (me().out ? " elendi" : " oynuyor");
+  if (s.auction)
+    $("#turn").innerHTML =
+      dot(s.auction.turn) + "Teklif sırası · " + s.players[s.auction.turn].name;
   $("#roll").textContent =
     { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
     "Devam et";
@@ -299,7 +353,7 @@ function profile(i) {
   const p = s.players[i];
   show(
     p.name,
-    `<p>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
+    `${portrait(i)}<p>${partner(i) === undefined ? "" : "Ortak · " + s.players[partner(i)].name + "<br>"}Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
       (owned(i)
         .map(
           (k) =>
@@ -317,7 +371,7 @@ const special = {
   chance: "Bir sürpriz kartı çekersin.",
   gift: "Bankadan 1.000 ₺ alırsın.",
   tax: "Bankaya 500 ₺ ödersin.",
-  park: "Rastgele bir boş mülk açık artırmaya çıkar. Herkes sırayla teklif verebilir.",
+  park: "Rastgele bir boş mülk seçilir. İhaleyi başlatabilir veya pas geçebilirsin.",
   hammer: "Bir yıkım hakkı kazanırsın.",
   jail: "Çıkmak için 400 ₺ ödersin.",
 };
@@ -325,7 +379,12 @@ function detail(i) {
   const t = tiles[i],
     o = s.owner[i];
   if (t.type)
-    return show(t.name, "<p>" + special[t.type] + "</p>", undefined, t.type);
+    return show(
+      t.name,
+      "<p>" + special[t.type] + "</p>" + atTile(i),
+      undefined,
+      t.type,
+    );
   const buttons = [["Kapat", close]];
   if (
     !room.playing &&
@@ -334,11 +393,8 @@ function detail(i) {
     structures(i).length < 3
   )
     buttons.push(["İnşa et", () => build(i), true]);
-  show(
-    t.name,
-    `${specialty(i)}<p>${o < 0 ? "Satılık" : dot(o) + " " + s.players[o].name} · ${money(t.price)}</p><p>Kira ‧ ${money(rent(i))}<br>Yapılar ‧ ${summary(i)}<br>Toplam değer ‧ ${money(propertyValue(i))}${allied(s.id, o) ? "<br>İttifak kirası ‧ " + money(Math.round(rent(i) / 2)) : ""}</p><p>İki kat kira için aynı renkteki tüm şehirleri topla.</p>`,
-    buttons,
-  );
+  show(t.name, propertySheet(i), buttons);
+  modal.classList.add("sheet");
 }
 function settings() {
   show(
@@ -346,7 +402,7 @@ function settings() {
     s.players
       .map(
         (p, i) =>
-          `<label>${dot(i)} Oyuncu ${i + 1}<input maxlength="14" value="${p.name}"></label>`,
+          `<label>${portrait(i)} Oyuncu ${i + 1}<input maxlength="14" value="${p.name}"></label>`,
       )
       .join("") +
       "<label>Yeni oyunun süresi<select>" +
@@ -365,7 +421,7 @@ function settings() {
   function save(reset) {
     const custom = Array.from(
       modal.querySelectorAll("input"),
-      (b, i) => b.value.replace(/[<>&"']/g, "").trim() || "Oyuncu " + (i + 1),
+      (b, i) => b.value.replace(/[<>&"']/g, "").trim() || aliases[i],
     );
     if (new Set(custom).size !== 4)
       return info("İsimler aynı", "Her oyuncu için farklı bir isim seçin.");
@@ -410,8 +466,8 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Aynı ekranda dört kişi oynar. Çevrimiçi menüsünden 2–4 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk açık artırmaya çıkar. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. İhalede herkes sırayla en az 100 ₺ artırır ya da çekilir. Rakibin şehrine gelirsen kira ödersin.</p>
+    `<p>Aynı ekranda dört kişi oynar. Çevrimiçi menüsünden 2–4 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede sıran geldiğinde en az 100 ₺ artır veya ücretsiz çekil. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
@@ -551,13 +607,15 @@ function resolve() {
         },
         true,
       ]);
-    return show(
+    show(
       t.name,
-      `<div class="deed" style="background:${bands[t.group]}"></div>${specialty(i)}<p>Satış fiyatı ‧ ${money(t.price)}<br>Kira ‧ ${money(rent(i))}</p><p>${afford ? "Satın alırsan kalan paran: " + money(p.cash - t.price) : "Bu şehir için yeterli paran yok."}</p>`,
+      `${identity(s.id)}${propertySheet(i)}<p>${afford ? "Satın alırsan kalan nakit " + money(p.cash - t.price) : "Bu mülk için yeterli paran yok."}</p>`,
       buttons,
       "",
       true,
     );
+    modal.classList.add("sheet");
+    return;
   }
   if (!t.type && o === s.id) return end(t.name + " senin. Kira yok!");
   if (t.type === "park" || (t.type === "chance" && s.lot !== undefined)) {
@@ -571,14 +629,27 @@ function resolve() {
     const lot = s.lot;
     return show(
       "Sürpriz ihale",
-      "<p>Bankanın kurasından <b>" +
+      identity(s.id) +
+        "<p>İhale açmak ister misin? Kuradan <b>" +
         tiles[lot].name +
         "</b> çıktı!</p>" +
         specialty(lot) +
         "<p>Liste fiyatı " +
         money(tiles[lot].price) +
-        " · Açılış 100 ₺</p>",
-      [["İhaleyi başlat", () => auction(lot), true]],
+        " · Açılış 100 ₺</p><small>Pas geçersen mülk bankada kalır.</small>",
+      [
+        [
+          "Pas geç",
+          () =>
+            end(
+              p.name +
+                " ihaleyi açmadı. " +
+                tiles[lot].name +
+                " bankada kaldı.",
+            ),
+        ],
+        ["İhaleyi başlat", () => auction(lot), true],
+      ],
       "park",
       true,
     );

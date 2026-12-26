@@ -1270,3 +1270,343 @@ dialog [inert] button {
     min-width: 40%;
   }
 }
+.portrait {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-right: 4px;
+}
+.portrait svg {
+  width: 100%;
+  height: 100%;
+}
+.portrait i,
+.badge {
+  display: inline-grid;
+  place-items: center;
+  color: #101c33;
+  font-weight: 1000;
+  font-style: normal;
+  line-height: 1;
+  background: var(--c);
+  border: 1.5px solid #13243c;
+  border-radius: 50%;
+}
+.portrait i {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+.badge {
+  width: 1.8cqw;
+  height: 1.8cqw;
+  font-size: 1.25cqw;
+}
+.identity,
+.ownership,
+.groupLine,
+.visitors,
+.bidTurn,
+.bidForm,
+.bidders > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.identity {
+  min-width: 0;
+}
+.identity b {
+  overflow-wrap: anywhere;
+}
+.playerText {
+  text-align: left;
+  min-width: 0;
+  line-height: 1.18;
+}
+.playerText b,
+.playerText small {
+  display: block;
+}
+.playerText small,
+.sheet small,
+.auction small,
+.bidTurn span {
+  font-size: 12px;
+  font-weight: 800;
+}
+.playerText small {
+  color: #495d74;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dark .playerText small {
+  color: #ccddf0;
+}
+.person {
+  gap: 9px;
+  padding-inline: 8px;
+}
+.person.active .playerText b:before {
+  content: "▸ ";
+  font-size: 0.85em;
+}
+.tile.locate {
+  outline: 4px solid var(--who);
+  outline-offset: 2px;
+  z-index: 4;
+}
+.tile .pins,
+.tile:not(.special) .pins:has(svg:only-child) {
+  display: flex;
+  inset: auto 0 36%;
+  justify-content: center;
+  align-items: center;
+  gap: 0.1cqw;
+}
+.tile:not(.special) .pins,
+.tile:not(.special) .pins:has(svg:only-child) {
+  bottom: 60%;
+}
+.tile .pins .piece,
+.tile:not(.special) .pins .piece {
+  width: 3.8cqw;
+  height: 3.8cqw;
+  margin: 0;
+  filter: drop-shadow(0 0 1px #fff);
+}
+.tile .pins:has(> :nth-child(3)) .piece {
+  width: 2.9cqw;
+  height: 2.9cqw;
+}
+.tile .pins:has(> :nth-child(4)) .piece {
+  width: 2.22cqw;
+  height: 2.5cqw;
+}
+.tile.owned:has(.pins) .pins {
+  bottom: 50%;
+}
+.tile.owned:has(.pins) .piece {
+  width: 2.55cqw;
+  height: 2.55cqw;
+}
+.tile.owned:has(.pins) {
+  padding-top: 46%;
+}
+.tile.owned:has(.pins) .band {
+  justify-content: center;
+  padding: 0;
+}
+.tile.owned:has(.pins) small {
+  font-size: 1.2cqw;
+}
+.special:has(.pins) > svg {
+  visibility: visible;
+  position: absolute;
+  top: 0.2cqw;
+  left: 0.3cqw;
+  width: 2.45cqw;
+  height: 2.45cqw;
+}
+.tile.special:has(.pins) {
+  justify-content: flex-end;
+  padding-bottom: 0.7cqw;
+}
+.tile.special:has(.pins) .pins {
+  bottom: 31%;
+}
+.titleBand {
+  height: 9px;
+  border-radius: 3px;
+  margin: 12px 0;
+}
+.ownership,
+.groupLine,
+.bidTurn {
+  justify-content: space-between;
+}
+.ownership > span:last-child {
+  text-align: right;
+  font-size: 14px;
+}
+.ownership > span:last-child b {
+  display: block;
+  font-size: 16px;
+}
+.metrics,
+.bidFacts {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+  padding: 12px;
+  background: #ebf2fa;
+  border-radius: 10px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.metrics b,
+.bidFacts b {
+  display: block;
+  font-size: 16px;
+  margin-top: 3px;
+}
+.dark :is(.metrics, .bidFacts) {
+  background: #0e2034;
+}
+.sheet h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.groupLine {
+  padding: 6px 0;
+  border-bottom: 1px solid #879cba55;
+  font-size: 14px;
+}
+.groupLine .portrait,
+.visitors .portrait {
+  height: 24px;
+  width: 24px;
+}
+.groupLine i,
+.visitors i {
+  display: none;
+}
+.visitors {
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.visitors small {
+  width: 100%;
+}
+.sheet,
+.auction {
+  width: min(96vw, 490px);
+  padding: 20px;
+}
+.sheet > #title + .identity + .titleBand ~ .visitors {
+  display: none;
+}
+.sheet > #title + .identity {
+  margin-top: 7px;
+}
+.bidFacts {
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.bidFacts span + span {
+  border-left: 1px solid #879cba55;
+}
+.bidders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bidders > div {
+  border: 2px solid #879cba44;
+  border-radius: 10px;
+  flex-direction: column;
+  align-items: start;
+  padding: 6px 10px;
+  gap: 0;
+}
+.bidders .deciding {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.bidders .leading {
+  border-color: #e9ae31;
+}
+.bidders small {
+  margin-left: 46px;
+}
+.bidTurn {
+  margin: 16px 0 8px;
+}
+.bidForm button {
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  padding: 9px;
+}
+.bidForm input {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+dialog .bidForm button[aria-pressed="true"] {
+  background: #ffdc79;
+  color: #192644;
+}
+.auction label {
+  font-size: 14px;
+  margin: 8px 0;
+}
+#remaining {
+  font-size: 14px;
+  margin: 9px 0 0;
+}
+.auction .row {
+  margin-top: 5px;
+}
+@media (max-width: 490px) {
+  .sheet,
+  .auction {
+    padding: 12px;
+  }
+  .bidFacts {
+    padding: 10px 4px;
+    font-size: 11px;
+  }
+  .bidFacts b {
+    font-size: 14px;
+  }
+  .bidders > div {
+    padding: 5px;
+  }
+  .bidders small {
+    margin: 4px 0 0;
+  }
+  .bidders .portrait {
+    width: 27px;
+    height: 27px;
+  }
+  .bidForm {
+    gap: 4px;
+  }
+  .bidForm button {
+    padding: 8px 5px;
+  }
+  .bidTurn {
+    flex-wrap: wrap;
+  }
+  .identity {
+    font-size: 14px;
+  }
+}
+@media (max-height: 740px) {
+  .auction,
+  .sheet {
+    padding: 14px;
+  }
+  .auction .netnote {
+    padding-bottom: 5px;
+    margin-bottom: 4px;
+  }
+}
+
+.tile.owned:has(.pins) .pins:has(svg:only-child) {
+  bottom: 50%;
+}
+.tile .pins .current {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #ffd85c);
+}
