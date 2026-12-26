@@ -32,7 +32,21 @@ jobs:
                 core.info('Keeping ' + d.id)
                 for (const old of deployments) {
                   if (old.id === d.id || old.created_at > d.created_at) continue
-                  if (!['inactive','failure','error'].includes(await state(old))) continue
+                  // Pages can mark the previous deployment inactive after workflow_run.
+                  let status = await state(old)
+                  for (let retry = 0; status === 'success' && retry < 12; retry++) {
+                    await new Promise(resolve => setTimeout(resolve, 5000))
+                    status = await state(old)
+                  }
+                  if (status === 'success') {
+                    // Only retire a superseded release while its replacement is live.
+                    if (await state(d) !== 'success') return
+                    await api.createDeploymentStatus({
+                      ...repo, deployment_id: old.id, state: 'inactive'
+                    })
+                    status = 'inactive'
+                  }
+                  if (!['inactive','failure','error'].includes(status)) continue
                   await api.deleteDeployment({ ...repo, deployment_id: old.id })
                   core.info('Removed ' + old.id)
                 }
