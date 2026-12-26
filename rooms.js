@@ -56,12 +56,14 @@ function roomError(message) {
 function roomForm() {
   show(
     "Çevrimiçi oyun",
-    `<p>2–4 kişi farklı bilgisayarlardan oynayabilir. Oda kur veya arkadaşının kodunu gir.</p>
+    `<p>2–6 kişi farklı bilgisayarlardan oynayabilir. Oda kur veya arkadaşının kodunu gir.</p>
  <label>Adın<input id="nickname" maxlength="14" placeholder="Oyuncu adı"></label>
  <label>Oda kodu<input id="joinCode" maxlength="6" placeholder="6 karakter"></label>
  <p id="roomHint" role="alert"></p>
  <button id="joinRoom" class="gold">Kodla katıl</button>
- <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"} · ${s.limit} tur</button>
+ <div class="hostOptions"><label>Oda kapasitesi<select id="capacity">${[2, 3, 4, 5, 6].map((n) => '<option value="' + n + '" ' + (n === 6 ? "selected" : "") + ">" + n + " kişi</option>").join("")}</select></label>
+ <label>Oyun süresi<select id="roomLimit">${turnOptions(s.limit)}</select></label></div>
+ <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"}</button>
  <small>Oda sahibi sekmesini açık tutmalı. Bağlantı doğrudan tarayıcılar arasında kurulur. Kodu yalnızca arkadaşlarınla paylaş.</small>`,
     [["Yerel oyuna dön", close]],
   );
@@ -81,6 +83,8 @@ function connectRoom(host) {
   savePref("onlineName", name);
   room.seat = host ? 0 : -1;
   room.code = code;
+  room.capacity = Number($("#capacity").value);
+  room.limit = Number($("#roomLimit").value);
   show(
     "Bağlanıyor…",
     "<p>Oda " + code + "</p>",
@@ -99,7 +103,7 @@ function connectRoom(host) {
     return roomError(
       "Bu tarayıcı çevrimiçi bağlantı kuramıyor. Güncel Chrome veya Firefox ile dene.",
     );
-  const id = "sehir-kapmaca-v3-" + code;
+  const id = "sehir-kapmaca-v4-" + code;
   const peer = (room.peer = new Peer(host ? id : undefined, { secure: true }));
   peer.on("error", (e) => {
     if (room.error || room.leaving) return;
@@ -194,7 +198,7 @@ function admit(c) {
         );
         if (!member) return deny("started");
       } else {
-        if (room.seats.length >= 4) return deny("full");
+        if (room.seats.length >= room.capacity) return deny("full");
         if (!name || room.seats.some((x) => x.name === name))
           return deny("name");
         member = { name, token: codeOf(28) };
@@ -230,7 +234,8 @@ function lobby(msg) {
     msg = {
       type: "lobby",
       map: local,
-      limit: s.limit,
+      limit: room.limit,
+      capacity: room.capacity,
       names: room.seats.map((x) => x.name),
     };
     room.seats
@@ -242,9 +247,9 @@ function lobby(msg) {
     controls.push(["Oyunu başlat", startMatch, true]);
   show(
     "Oyun odası",
-    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${msg.limit} tur · ${msg.names.length}/4 oyuncu</p>
+    `<p>${msg.map ? "Tekirdağ" : "İstanbul"} · ${msg.limit} tur · ${msg.names.length}/${msg.capacity} oyuncu</p>
  <button id="copyRoom" title="Kodu kopyala">${room.code}</button><small id="copyHint">Kodu kopyalamak için tıkla.</small>
- ${msg.names.map((n, i) => "<p>" + dot(i) + " " + n + (i === 0 ? " · Oda sahibi" : "") + (i === room.seat ? " (sen)" : "") + "</p>").join("")}
+ ${msg.names.map((n, i) => "<p>" + portrait(i) + " " + n + (i === 0 ? " · Oda sahibi" : "") + (i === room.seat ? " (sen)" : "") + "</p>").join("")}
  <p>${room.seat ? "Oda sahibinin başlatması bekleniyor." : "Kodu arkadaşlarına gönder. Oyun boyunca bu sekmeyi açık tut."}</p>`,
     controls,
     "",
@@ -280,6 +285,7 @@ function enterMatch(map) {
     );
   }
   $("#settings").disabled = true;
+  $("#localGame").hidden = true;
   $("#online").textContent = room.code + " · Ayrıl";
   $("#online").onclick = leaveMatch;
   window.addEventListener("pagehide", () => room.peer?.destroy());
@@ -288,7 +294,7 @@ function startMatch() {
   if (room.seats.length < 2) return;
   enterMatch(local);
   s = fresh(
-    s.limit,
+    room.limit,
     room.seats.map((x) => x.name),
   );
   s.players.length = room.seats.length;

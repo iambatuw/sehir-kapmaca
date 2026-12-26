@@ -75,10 +75,7 @@ function trade() {
       s.players[to.id].name + ", karar senin!",
       `<p><b>${title(from)} teklif ediyor</b></p><p>Alacağın<br><b>${list(from)}</b></p><p>Vereceğin<br><b>${list(to)}</b></p><p>Kalan nakdin · ${money(s.players[to.id].cash + from.cash - to.cash)}</p>`,
       [
-        [
-          "Reddet",
-          () => endAction(s.players[to.id].name + " teklifi reddetti."),
-        ],
+        ["Reddet", () => endAction("teklifi reddetti.", to.id, null, from.id)],
         ["Karşı teklif", () => edit(1 - author)],
         [
           "Kabul et",
@@ -98,7 +95,7 @@ function trade() {
               a.ids.forEach((i) => (s.owner[i] = b.id));
               s.players[a.id].cash += b.cash - a.cash;
             }
-            endAction(msg);
+            endAction(msg, from.id, null, to.id);
           },
           true,
         ],
@@ -128,16 +125,10 @@ function auction(i) {
     );
     if (!bidders.length) {
       delete s.auction;
-      if (leader < 0) return end(name + " için teklif gelmedi.");
+      if (leader < 0) return end(name + " için teklif gelmedi.", -1);
       s.owner[i] = leader;
       s.players[leader].cash -= bid;
-      return end(
-        s.players[leader].name +
-          " ihaleyi kazandı. " +
-          name +
-          " · " +
-          money(bid),
-      );
+      return end("ihaleyi kazandı · " + name, leader, -bid);
     }
     if (!resume)
       do {
@@ -172,6 +163,7 @@ function auction(i) {
         [
           "Çekil",
           () => {
+            log("ihaleden çekildi · " + name, turn);
             withdrawn.push(turn);
             bidders = bidders.filter((id) => id !== turn);
             cycle();
@@ -184,6 +176,7 @@ function auction(i) {
             if (leader >= 0) bidders.push(leader);
             bid = +$("#bid").value;
             leader = turn;
+            log(name + " için " + money(bid) + " teklif etti.", turn);
             cycle();
           },
           true,

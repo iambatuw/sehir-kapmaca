@@ -2,12 +2,12 @@
 <html lang="tr">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Şehir Kapmaca • 4 kişilik şehir ticareti</title>
+  <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
   <link rel="stylesheet" href="style.css" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
-      <button id="online">Çevrimiçi</button>
+      <button id="localGame"></button><button id="online">Çevrimiçi</button>
       <div id="maps">
         <button id="istanbul">İstanbul</button
         ><button id="tekirdag">Tekirdağ</button>
@@ -43,8 +43,9 @@
         </div>
       </section>
       <section id="news">
-        <h2>Oyun günlüğü</h2>
-        <div id="log" aria-live="polite"></div>
+        <h2>Son hamleler<button id="history">Geçmiş</button></h2>
+        <ol id="log" aria-label="Son hamleler"></ol>
+        <span class="sr" id="announce" aria-live="polite"></span>
       </section>
     </aside>
   </main>
@@ -55,5 +56,6 @@
   <script src="night.js"></script>
   <script src="peerjs.min.js"></script>
   <script src="rooms.js"></script>
+  <script src="journal.js"></script>
   <script src="game.js"></script>
 </html>

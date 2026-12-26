@@ -49,8 +49,22 @@ function line(k) {
     24,
   );
 }
-const colors = ["#ff5158", "#429bff", "#37ce89", "#af76ff"];
-const aliases = ["Kızıl Tilki", "Mavi Kedi", "Yeşil Kurbağa", "Mor Baykuş"];
+const colors = [
+  "#ff5158",
+  "#429bff",
+  "#37ce89",
+  "#af76ff",
+  "#ffbd32",
+  "#fa83bc",
+];
+const aliases = [
+  "Kızıl Tilki",
+  "Mavi Kedi",
+  "Yeşil Kurbağa",
+  "Mor Baykuş",
+  "Bal Arısı",
+  "Pembe Tavşan",
+];
 function pawn(i) {
   const eyes =
     '<g fill="#101e34" stroke="none"><ellipse cx="22" cy="32" rx="3" ry="4"/><ellipse cx="42" cy="32" rx="3" ry="4"/></g>';
@@ -59,6 +73,10 @@ function pawn(i) {
     `<path fill="#55b4ff" d="M6 28 7 6l16 10q9-3 18 0L57 6l1 22q10 29-26 30Q-4 57 6 28Z"/><path d="M32 16v6m-9-5 2 5m16-5-2 5M2 37l12 2M2 45l12-2m48-6-12 2m12 6-12-2"/><ellipse cx="32" cy="43" rx="13" ry="9" stroke="none" fill="#ecfaff"/><path d="M25 43q4 4 7-1 3 5 7 1m-9-4h4l-2 3Z"/>${eyes}`,
     '<path fill="#52d698" d="M6 29Q0 7 18 7q9 0 13 9h2q4-9 13-9 18 0 12 22 12 28-26 29Q-6 57 6 29Z"/><g fill="white" stroke-width="2"><circle cx="18" cy="22" r="10"/><circle cx="46" cy="22" r="10"/></g><g fill="#142746"><circle cx="19" cy="23" r="3"/><circle cx="45" cy="23" r="3"/></g><path fill="#ff8799" d="M18 38q14 4 28 0-14 23-28 0Z"/>',
     '<path fill="#b48afa" d="M9 23 5 5l19 8q8-3 16 0L59 5l-4 18q12 35-23 36Q-3 58 9 23Z"/><g fill="#fff2ce" stroke-width="2"><circle cx="20" cy="31" r="13"/><circle cx="44" cy="31" r="13"/></g><path fill="#ffc435" d="M26 40l6-5 6 5-6 9Z"/>' +
+      eyes,
+    '<g fill="#eafffa"><ellipse cx="14" cy="20" rx="11" ry="15"/><ellipse cx="50" cy="20" rx="11" ry="15"/></g><path fill="#ffc431" d="M6 36a26 23 0 1 1 52 0 26 23 0 1 1-52 0Z"/><path d="M23 14 18 6m23 8 5-8M11 47q21 8 42 0" stroke-width="5"/><path d="M28 38q4 5 8 0"/>' +
+      eyes,
+    '<path fill="#ff97c6" d="M15 25Q3 0 18 3q8 1 10 18h8Q39 2 47 3q12 1 2 22 12 8 8 21Q52 60 32 60T7 46q-4-13 8-21Z"/><path d="m18 11 3 8m25-8-3 8" stroke="#fff" stroke-width="4"/><ellipse cx="32" cy="46" rx="13" ry="10" fill="white" stroke="none"/><path d="m29 42 3 3 3-3m-9 5q3 4 6-2 3 6 6 2"/>' +
       eyes,
   ][i];
   return svg(body);

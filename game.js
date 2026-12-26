@@ -75,14 +75,22 @@ function fresh(limit = 20, custom = []) {
     owner: names.map(() => -1),
     buildings: names.map(() => []),
     pacts: [],
-    players: colors.map((_, i) => ({
-      name: custom[i] || aliases[i],
-      cash: 5000,
-      pos: 0,
-      rights: 0,
-      out: false,
-    })),
-    log: [["Oyun başladı! İlk zarı at.", -1]],
+    players: colors
+      .slice(0, custom.length >= 2 ? custom.length : 4)
+      .map((_, i) => ({
+        name: custom[i] || aliases[i],
+        cash: 5000,
+        pos: 0,
+        rights: 0,
+        out: false,
+      })),
+    log: [
+      [
+        "Oyun başladı. İlk zarı " + (custom[0] || aliases[0]) + " atacak.",
+        -1,
+        1,
+      ],
+    ],
   };
 }
 let s = fresh(20, JSON.parse(pref("playerNames") || "[]")),
@@ -130,10 +138,6 @@ function rent(i, extra) {
       (set && s.owner[i] >= 0 ? 2 : 1) *
       (s.event === "crisis" ? 0.5 : s.event === "rush" ? 1.25 : 1),
   );
-}
-function log(msg, id = s.id) {
-  s.log.unshift([msg, id]);
-  s.log.length = Math.min(60, s.log.length);
 }
 function beep(freq = 550) {
   if (!sound) return;
@@ -268,6 +272,8 @@ function render() {
   dice();
   $("#sound").innerHTML = line(sound ? "sound" : "mute");
   $("#sound").title = sound ? "Sesi kapat" : "Sesi aç";
+  $("#localGame").textContent = "Yerel · " + s.players.length + " kişi";
+  document.body.dataset.seats = s.players.length;
   $("#round").textContent = "Tur " + s.round + " / " + s.limit;
   $("#players").innerHTML = s.players
     .map(
@@ -302,9 +308,7 @@ function render() {
   $("#roll").textContent =
     { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
     "Devam et";
-  $("#log").innerHTML = s.log
-    .map(([msg, i]) => "<div>" + dot(i) + msg + "</div>")
-    .join("");
+  refreshJournal();
   $("#pact").innerHTML =
     pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
   $("#pact").onclick = lock(pact);
@@ -396,64 +400,110 @@ function detail(i) {
   show(t.name, propertySheet(i), buttons);
   modal.classList.add("sheet");
 }
+function seatPicker(n) {
+  return [2, 3, 4, 5, 6]
+    .map(
+      (i) =>
+        `<button type="button" data-count="${i}" aria-pressed="${i === n}" aria-label="${i} kişi">${i}</button>`,
+    )
+    .join("");
+}
+function turnOptions(n) {
+  return [10, 20, 30, 50]
+    .map(
+      (i) =>
+        `<option value="${i}" ${i === n ? "selected" : ""}>${i} tur</option>`,
+    )
+    .join("");
+}
 function settings() {
+  let count = s.players.length;
+  const saved = JSON.parse(pref("playerNames") || "[]");
+  const names = aliases.map((a, i) => s.players[i]?.name || saved[i] || a);
   show(
-    "Oyun ayarları",
-    s.players
-      .map(
-        (p, i) =>
-          `<label>${portrait(i)} Oyuncu ${i + 1}<input maxlength="14" value="${p.name}"></label>`,
-      )
-      .join("") +
-      "<label>Yeni oyunun süresi<select>" +
-      [10, 20, 30, 50]
-        .map(
-          (n) =>
-            `<option ${s.limit === n ? "selected" : ""} value="${n}">${n} tur</option>`,
-        )
-        .join("") +
-      '</select></label><button id="restart">Yeni oyun başlat</button>',
+    "Yerel oyun",
+    `
+ <fieldset class="count"><legend>Kaç kişi oynayacak?</legend><div>${seatPicker(count)}</div></fieldset>
+ <div class="rename">${names.map((name, i) => `<label>${portrait(i)}<input aria-label="${i + 1}. oyuncu" maxlength="14" placeholder="${aliases[i]}"></label>`).join("")}</div>
+ <label>Oyun süresi<select id="duration">${turnOptions(s.limit)}</select></label>
+ <p id="setupNote" role="status"></p>
+ <button id="renameOnly">Yalnızca isimleri kaydet</button>`,
     [
       ["Vazgeç", close],
-      ["İsimleri kaydet", () => save(false), true],
+      ["Yeni oyun", () => save(true), true],
     ],
   );
-  function save(reset) {
-    const custom = Array.from(
-      modal.querySelectorAll("input"),
-      (b, i) => b.value.replace(/[<>&"']/g, "").trim() || aliases[i],
-    );
-    if (new Set(custom).size !== 4)
-      return info("İsimler aynı", "Her oyuncu için farklı bir isim seçin.");
-    savePref("playerNames", JSON.stringify(custom));
-    if (reset) {
-      const limit = Number(modal.querySelector("select").value);
-      show(
-        "Yeni oyun?",
-        `<p>Mevcut kayıt silinecek. Dört oyuncu ${limit} tur boyunca yarışacak.</p>`,
-        [
-          ["Vazgeç", settings],
-          [
-            "Başlat",
-            () => {
-              s = fresh(limit, custom);
-              balances = [];
-              close();
-              render();
-            },
-            true,
-          ],
-        ],
+  modal.classList.add("setup");
+  const inputs = [...modal.querySelectorAll("input")];
+  inputs.forEach((b, i) => (b.value = names[i]));
+  function update() {
+    modal
+      .querySelectorAll("[data-count]")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", Number(b.dataset.count) === count),
       );
-    } else {
-      s.players.forEach((p, i) => (p.name = custom[i]));
+    inputs.forEach((b, i) => (b.parentNode.hidden = i >= count));
+    $("#renameOnly").hidden =
+      count !== s.players.length || Number($("#duration").value) !== s.limit;
+    $("#setupNote").textContent =
+      count +
+      " oyuncu · " +
+      (local ? "Tekirdağ" : "İstanbul") +
+      " · " +
+      $("#duration").value +
+      " tur";
+  }
+  modal.querySelectorAll("[data-count]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        count = Number(b.dataset.count);
+        update();
+      }),
+  );
+  $("#duration").onchange = update;
+  $("#renameOnly").onclick = () => save(false);
+  update();
+  function save(reset) {
+    const custom = inputs
+      .slice(0, count)
+      .map((b, i) => cleanName(b.value) || aliases[i]);
+    if (
+      new Set(custom.map((n) => n.toLocaleLowerCase("tr-TR"))).size !== count
+    ) {
+      $("#setupNote").textContent = "Her oyuncu için farklı bir ad seçin.";
+      return;
+    }
+    const limit = Number($("#duration").value);
+    function commit() {
+      savePref("playerNames", JSON.stringify(custom));
+      if (reset) {
+        s = fresh(limit, custom);
+        balances = [];
+        lastEvent = null;
+      } else s.players.forEach((p, i) => (p.name = custom[i]));
       close();
       render();
     }
+    if (
+      !reset ||
+      (!s.players.some((p) => p.pos || p.out) &&
+        s.round === 1 &&
+        s.phase === "roll")
+    )
+      return commit();
+    if (
+      confirm(
+        (local ? "Tekirdağ" : "İstanbul") +
+          " kaydının yerine " +
+          count +
+          " kişilik yeni oyun başlatılsın mı?",
+      )
+    )
+      commit();
   }
-  $("#restart").onclick = () => save(true);
 }
-$("#settings").onclick = lock(settings);
+$("#settings").onclick = $("#localGame").onclick = lock(settings);
+$("#history").onclick = lock(openJournal);
 $("#sound").onclick = () => {
   sound = !sound;
   try {
@@ -466,7 +516,7 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Aynı ekranda dört kişi oynar. Çevrimiçi menüsünden 2–4 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+    `<p>Yerel menüsünden 2–6 kişi ve tur sayısını seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede sıran geldiğinde en az 100 ₺ artır veya ücretsiz çekil. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
@@ -565,7 +615,7 @@ function charge(amount, to = -1) {
     p.cash += proceeds;
     s.owner[i] = -1;
     s.buildings[i] = [];
-    log(tiles[i].name + " bankaya satıldı: " + money(proceeds));
+    log("bankaya sattı · " + tiles[i].name, s.id, proceeds);
   }
   const paid = Math.min(amount, p.cash);
   p.cash -= paid;
@@ -577,10 +627,10 @@ function charge(amount, to = -1) {
   }
   return paid;
 }
-function end(msg) {
+function end(msg, id = s.id, amount = null, related = -1) {
   close();
   s.phase = "end";
-  if (msg) log(msg);
+  if (msg) log(msg, id, amount, related);
   if (s.players.filter((p) => !p.out).length === 1) return results();
   render();
 }
@@ -594,7 +644,7 @@ function resolve() {
   if (!t.type && o < 0) {
     const afford = p.cash >= t.price;
     const buttons = [
-      ["Pas geç", () => end(t.name + " alınmadı.")],
+      ["Pas geç", () => end("satın almadı · " + t.name)],
       ["İhale", () => auction(i)],
     ];
     if (afford)
@@ -603,7 +653,7 @@ function resolve() {
         () => {
           s.owner[i] = s.id;
           p.cash -= t.price;
-          end(p.name + " " + t.name + " mülkünü aldı. −" + money(t.price));
+          end("mülk satın aldı · " + t.name, s.id, -t.price);
         },
         true,
       ]);
@@ -617,7 +667,7 @@ function resolve() {
     modal.classList.add("sheet");
     return;
   }
-  if (!t.type && o === s.id) return end(t.name + " senin. Kira yok!");
+  if (!t.type && o === s.id) return end("kendi mülküne geldi · " + t.name);
   if (t.type === "park" || (t.type === "chance" && s.lot !== undefined)) {
     if (s.lot == null)
       return done(
@@ -661,10 +711,9 @@ function resolve() {
       if (cash < 0) charge(-cash);
       else p.cash += cash;
       end(
-        title +
-          " " +
-          (cash ? money(cash) : "") +
-          (rights ? " +" + rights + " yıkım" : ""),
+        "Şans · " + title + (rights ? " · " + rights + " yıkım hakkı" : ""),
+        s.id,
+        cash,
       );
     });
   }
@@ -682,7 +731,14 @@ function resolve() {
         : t.name;
     if (!room.playing && factor() >= 2 && p.cash >= cost) {
       charge(cost, o);
-      return end(p.name + " · " + reason + " −" + money(cost));
+      return end(
+        o >= 0
+          ? "kira ödedi → " + s.players[o].name + " · " + t.name
+          : t.name + " ücretini ödedi.",
+        s.id,
+        -cost,
+        o,
+      );
     }
     return done(
       t.name,
@@ -694,7 +750,14 @@ function resolve() {
           : ""),
       () => {
         const paid = charge(cost, o);
-        end(p.name + " · " + reason + " −" + money(paid));
+        end(
+          o >= 0
+            ? "kira ödedi → " + s.players[o].name + " · " + t.name
+            : t.name + " ücretini ödedi.",
+          s.id,
+          -paid,
+          o,
+        );
       },
     );
   }
@@ -702,14 +765,13 @@ function resolve() {
     if (t.type === "gift") p.cash += 1000;
     if (t.type === "hammer") p.rights++;
     end(
-      p.name +
-        " · " +
-        t.name +
-        (t.type === "gift"
-          ? " +1.000 ₺"
-          : t.type === "hammer"
-            ? " +1 hak"
-            : ""),
+      t.type === "hammer"
+        ? "bir yıkım hakkı kazandı."
+        : t.type === "gift"
+          ? "ikramiye aldı."
+          : "başlangıç karesine geldi.",
+      s.id,
+      t.type === "gift" ? 1000 : null,
     );
   });
 }
@@ -747,7 +809,7 @@ async function roll() {
     p.pos = (p.pos + 1) % tiles.length;
     if (!p.pos) {
       p.cash += 1500;
-      log(p.name + " başlangıçtan geçti. +1.500 ₺");
+      log("başlangıçtan geçti.", s.id, 1500);
     }
     board([prev, p.pos]);
     const piece = marker(),
@@ -781,7 +843,7 @@ async function roll() {
   busy = false;
   $("#roll").disabled = false;
   $("#rules").disabled = false;
-  log(p.name + " " + steps + " attı. Durak: " + tiles[p.pos].name);
+  log("zarda " + steps + " attı · " + tiles[p.pos].name);
   s.phase = "land";
   s.card = random(cards.length);
   delete s.lot;
@@ -811,13 +873,21 @@ function next() {
   beep();
 }
 function results() {
+  const finished = s.phase === "over";
   s.phase = "over";
-  render();
   const ids = s.players
     .map((_, i) => i)
     .filter((i) => !s.players[i].out)
     .sort((a, b) => worth(b) - worth(a));
   const winners = ids.filter((i) => worth(i) === worth(ids[0]));
+  if (!finished)
+    log(
+      "Oyun bitti · " +
+        winners.map((i) => s.players[i].name).join(" ve ") +
+        (winners.length > 1 ? " berabere!" : " kazandı!"),
+      -1,
+    );
+  render();
   show(
     winners.map((i) => s.players[i].name).join(" ve ") +
       (winners.length > 1 ? " berabere!" : " kazandı!"),
@@ -905,8 +975,8 @@ $("#break").onclick = lock(() => {
     "hammer",
   );
 });
-function endAction(msg) {
-  log(msg);
+function endAction(msg, id = s.id, amount = null, related = -1) {
+  log(msg, id, amount, related);
   close();
   render();
   beep(740);

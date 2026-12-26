@@ -2,18 +2,22 @@
 
 [Tarayıcıda oyna](https://iambatuw.github.io/sehir-kapmaca/)
 
-Tek bilgisayarda dört kişi veya çevrimiçi 2–4 kişi için Türkçe şehir ticareti oyunu.
+Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyunu.
 
-**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Sağ üstteki ayarlardan isimleri değiştirin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
+**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. **Yerel** düğmesinden oyuncu sayısını, isimleri ve süreyi seçin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
 
 ## Çevrimiçi oda
 
-1. Oda sahibi haritayı seçip **Çevrimiçi** menüsünden adını yazar ve **Oda kur** düğmesine basar. Mevcut haritanın tur sınırı kullanılır.
+1. Oda sahibi haritayı seçip **Çevrimiçi** menüsünden adını yazar ve **Oda kur** düğmesine basar. Oda kapasitesi ve tur sayısı bu ekrandan seçilir. En az iki katılımcıyla başlayabilirsiniz.
 2. Altı karakterlik koda tıklayarak kopyalayın. Yalnızca arkadaşlarınıza gönderin. Diğer oyuncular aynı siteyi açar, **Çevrimiçi** menüsüne adlarını ve kodu yazar, **Kodla katıl** seçeneğini kullanır.
 3. Herkes geldiğinde oda sahibi **Oyunu başlat** düğmesine basar. Sıra veya karar kimdeyse onun ekranından işlem yapılır. Çevrimiçi maçta ödemeler onaylıdır.
 4. Oda sahibi sekmesini açık tutmalıdır. Konuk koparsa maç bekler. Konuk aynı tarayıcı profilinden aynı kodla tekrar katılabilir. Oda sahibi ayrılırsa çevrimiçi maç biter. Yerel kayıtlar korunur.
 
 Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'in genel sinyal hizmeti kullanılır. Arkadaşlar arasında doğrudan ağ bağlantısı IP adreslerini karşılıklı görünür kılabilir. Kısıtlı ağlarda bağlantı kurulamayabilir. Oyun durumu oda sahibinin tarayıcısında yönetilir. Ayrı bir oyun sunucusu veya çevrimiçi kayıt yoktur. Lisans için PeerJS-LICENSE.txt dosyasına bakın.
+
+## Son hamleler
+
+En yeni hamle üstte görünür. **Geçmiş** ile son 240 kaydı tura veya oyuncuya göre süzebilirsiniz. Tur başındaki bireysel gelir ve kesintiler geçmişte yer alır. Eski sürümlerin kaydetmediği tur bilgileri önceki kayıt başlığı altında görünür.
 
 ## Sürpriz ihale
 
@@ -45,7 +49,7 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 
 ## Masada
 
-- Tilki, kedi, kurbağa ve baykuş farklı oyuncuları temsil eder. Oyuncu listesindeki bir ismin üzerine gelerek konumunu bulun. Renk şeridindeki numara mülkün sahibini gösterir. Kareye tıklayarak oradaki oyuncuları ve aynı renk grubunun sahiplerini görebilirsiniz.
+- Tilki, kedi, kurbağa, baykuş, arı ve tavşan farklı oyuncuları temsil eder. Oyuncu listesindeki bir ismin üzerine gelerek konumunu bulun. Renk şeridindeki numara mülkün sahibini gösterir. Kareye tıklayarak oradaki oyuncuları ve aynı renk grubunun sahiplerini görebilirsiniz.
 
 - Boş mülkü **İhale** ile açık artırmaya çıkarın. En az 100 ₺ artırın veya çekilin. Son teklifi veren kazanır.
 - Pazarlık masasında iki tarafın vereceği mülkleri işaretleyin. Fiyat farkını ödeyen tarafa para ekleyin. Karşı taraf teklifi kabul edebilir, reddedebilir veya değiştirerek geri gönderebilir.

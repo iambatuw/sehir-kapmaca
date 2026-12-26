@@ -130,19 +130,14 @@ function beginRound() {
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
     s.statement.push({ id, revenue, levy, cash });
-    if (cash)
-      log(
-        p.name + " · Tur bakiyesi " + (cash > 0 ? "+" : "") + money(cash),
-        id,
-      );
+    if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
   log(
-    s.round +
-      ". tur · " +
-      happenings[s.event][0] +
-      " — " +
-      happenings[s.event][1],
+    happenings[s.event][0] + " · " + happenings[s.event][1],
     -1,
+    null,
+    -1,
+    "round",
   );
 }
 function bulletin() {
@@ -249,11 +244,9 @@ function build(city) {
     structures(i).push(selected);
     me().cash -= cost(selected);
     endAction(
-      tiles[i].name +
-        " · " +
-        projects[selected].name +
-        " kuruldu. −" +
-        money(cost(selected)),
+      "yatırım yaptı · " + tiles[i].name + " / " + projects[selected].name,
+      s.id,
+      -cost(selected),
     );
     motion(document.querySelectorAll(".tile")[i], [
       { transform: "translateY(6px) scale(.9)" },
@@ -308,6 +301,9 @@ function pact() {
                   s.pacts.push([s.id, id]);
                   endAction(
                     me().name + " ve " + s.players[id].name + " ittifak kurdu.",
+                    s.id,
+                    null,
+                    id,
                   );
                   motion($("#pact"), [
                     { transform: "rotate(-6deg)" },
