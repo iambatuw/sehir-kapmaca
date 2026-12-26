@@ -3,15 +3,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Şehir Kapmaca • 2–6 kişilik şehir ticareti</title>
-  <link rel="stylesheet" href="style.css?v=6.1" />
+  <link rel="stylesheet" href="style.css?v=7.0" />
   <header>
     <nav>
       <h1><span id="logo"></span>Şehir Kapmaca</h1>
-      <button id="online">Çevrimiçi</button>
-      <div id="maps">
-        <button id="istanbul">İstanbul</button
-        ><button id="tekirdag">Tekirdağ</button>
-      </div>
+      <button id="online">Lobi</button>
       <button id="speed" title="Animasyon hızını değiştir"></button
       ><button id="rules" aria-label="Nasıl oynanır?">Nasıl oynanır?</button>
       <button id="theme"></button><button id="sound" aria-label="Ses"></button>
@@ -22,7 +18,44 @@
       ></button>
     </nav>
   </header>
-  <main>
+  <div id="hall">
+    <section class="tableSetup">
+      <div class="postcard">
+        <img
+          id="cover"
+          alt="Tekirdağ kıyılarında Şehir Kapmaca"
+          src="tekirdag.png"
+        />
+        <div class="chooseMap">
+          <b>Oyun haritası</b>
+          <div id="maps">
+            <button id="istanbul">İstanbul</button
+            ><button id="tekirdag">Tekirdağ</button>
+          </div>
+        </div>
+      </div>
+      <div class="tableForm">
+        <h2>Oyun lobisi</h2>
+        <div class="modes">
+          <button id="same" aria-pressed="true">Tek bilgisayar</button
+          ><button id="remote" aria-pressed="false">Çevrimiçi</button>
+        </div>
+        <div id="localForm">
+          <fieldset class="count">
+            <legend>Kaç kişi oynayacaksınız?</legend>
+            <div id="seats"></div>
+          </fieldset>
+          <div class="rename" id="seating"></div>
+          <label class="length">Tur sayısı<select id="rounds"></select></label>
+          <p role="alert" id="tableError"></p>
+          <button class="gold" id="startLocal">Oyunu başlat</button>
+          <button id="resume" hidden></button>
+        </div>
+        <div id="network" hidden></div>
+      </div>
+    </section>
+  </div>
+  <main hidden>
     <section id="board" aria-label="Oyun tahtası">
       <div id="scene">
         <div id="night"></div>
@@ -50,12 +83,13 @@
     </aside>
   </main>
   <dialog aria-labelledby="title"></dialog>
-  <script src="art.js?v=6.1"></script>
-  <script src="market.js?v=6.1"></script>
-  <script src="economy.js?v=6.1"></script>
-  <script src="night.js?v=6.1"></script>
-  <script src="peerjs.min.js?v=6.1"></script>
-  <script src="rooms.js?v=6.1"></script>
-  <script src="journal.js?v=6.1"></script>
-  <script src="game.js?v=6.1"></script>
+  <script src="art.js?v=7.0"></script>
+  <script src="market.js?v=7.0"></script>
+  <script src="economy.js?v=7.0"></script>
+  <script src="night.js?v=7.0"></script>
+  <script src="peerjs.min.js?v=7.0"></script>
+  <script src="rooms.js?v=7.0"></script>
+  <script src="journal.js?v=7.0"></script>
+  <script src="lobby.js?v=7.0"></script>
+  <script src="game.js?v=7.0"></script>
 </html>

@@ -54,8 +54,7 @@ function roomError(message) {
   );
 }
 function roomForm() {
-  show(
-    "Çevrimiçi oyun",
+  $("#network").innerHTML =
     `<p>2–6 kişi farklı bilgisayarlardan oynayabilir. Oda kur veya arkadaşının kodunu gir.</p>
  <label>Adın<input id="nickname" maxlength="14" placeholder="Oyuncu adı"></label>
  <label>Oda kodu<input id="joinCode" maxlength="6" placeholder="6 karakter"></label>
@@ -64,9 +63,7 @@ function roomForm() {
  <div class="hostOptions"><label>Oda kapasitesi<select id="capacity">${[2, 3, 4, 5, 6].map((n) => '<option value="' + n + '" ' + (n === 6 ? "selected" : "") + ">" + n + " kişi</option>").join("")}</select></label>
  <label>Oyun süresi<select id="roomLimit">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${s.limit === n ? "selected" : ""}>${n} tur</option>`).join("")}</select></label></div>
  <button id="createRoom">Oda kur · ${local ? "Tekirdağ" : "İstanbul"}</button>
- <small>Oda sahibi sekmesini açık tutmalı. Bağlantı doğrudan tarayıcılar arasında kurulur. Kodu yalnızca arkadaşlarınla paylaş.</small>`,
-    [["Yerel oyuna dön", close]],
-  );
+ <small>Oda sahibi sekmesini açık tutmalı. Bağlantı doğrudan tarayıcılar arasında kurulur. Kodu yalnızca arkadaşlarınla paylaş.</small>`;
   $("#nickname").value = pref("onlineName") || "";
   $("#joinCode").oninput = (e) =>
     (e.target.value = e.target.value.toUpperCase().trim());
@@ -103,7 +100,7 @@ function connectRoom(host) {
     return roomError(
       "Bu tarayıcı çevrimiçi bağlantı kuramıyor. Güncel Chrome veya Firefox ile dene.",
     );
-  const id = "sehir-kapmaca-v4-" + code;
+  const id = "sehir-kapmaca-v5-" + code;
   let peer;
   try {
     peer = room.peer = new Peer(host ? id : undefined, { secure: true });
@@ -272,6 +269,7 @@ function lobby(msg) {
   };
 }
 function enterMatch(map) {
+  leaveHall();
   close();
   room.playing = true;
   balances = [];
@@ -365,9 +363,10 @@ function decorateDialog() {
 function syncRoom() {
   room.revision++;
   room.shared = modal.open && s.phase !== "over";
-  if (!room.shared || s.auction) room.path = [];
+  if (!room.shared || s.auction || s.sale) room.path = [];
   broadcast({
     type: "state",
+    sentAt: Date.now(),
     revision: room.revision,
     map: local,
     state: s,
@@ -382,10 +381,13 @@ function receiveState(msg) {
   room.waiting = false;
   room.revision = msg.revision;
   s = msg.state;
+  room.offset = msg.sentAt - Date.now();
+  clearInterval(auctionTimer);
   $("#dice").classList.remove("spin");
   $("#throw").innerHTML = "";
   render();
   if (s.auction) auction(s.auction.i);
+  else if (s.sale) showSale();
   else if (s.phase === "land") resolve();
   else if (s.phase === "over") results();
   else for (const step of msg.path) applyStep(step);
@@ -485,7 +487,7 @@ function setupRooms() {
   icons.park = svg(
     '<path fill="#fdc66a" d="M7 51h32v8H7zM19 8l8-5 18 26-8 6zM24 30l13-9 21 29-7 5-16-23-7 5z"/><path fill="#bb7452" d="M7 23 29 8l13 19-22 15z"/><path stroke="#fff1b9" d="m14 24 12-8"/>',
   );
-  $("#online").onclick = lock(roomForm);
+  $("#online").onclick = lock(openHall);
   $("#turn").insertAdjacentHTML(
     "afterend",
     '<div role="status" id="connection"></div>',
@@ -493,7 +495,7 @@ function setupRooms() {
   const retry = sessionStorage.getItem("retryRoom");
   if (retry && !modal.open) {
     sessionStorage.removeItem("retryRoom");
-    roomForm();
+    $("#remote").click();
     if (retry !== "create") $("#joinCode").value = retry;
     connectRoom(retry === "create");
   }

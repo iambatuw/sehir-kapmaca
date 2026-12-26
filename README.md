@@ -4,7 +4,7 @@
 
 Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyunu.
 
-**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Sağ üstteki **Yerel oyun ayarları** düğmesinden oyuncu sayısını, isimleri ve süreyi seçin. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
+**Oynamak için** `index.html` dosyasını tarayıcıda açın. Kurulum gerekmez. Lobide haritayı ve **Tek bilgisayar** seçeneğini seçin. 2–6 kişiden kaçının oynayacağını belirleyip isimleri yazın. Kayıtlı bir maçınız varsa aynı haritada **Devam et** ile geri dönebilirsiniz. Standart oyun 20 tur sürer. 10, 30 veya 50 tur için süreyi seçip yeni oyun başlatın.
 
 ## Çevrimiçi oda
 
@@ -17,7 +17,7 @@ Oyun, PeerJS 1.5.5 ile WebRTC bağlantısı kurar. Bağlantı kurulurken PeerJS'
 
 ## Sürpriz ihale
 
-İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. İhaleyi açmadan **Pas geç** seçeneğiyle devam edebilirsiniz. Başlangıç fiyatı 100 ₺. Sıranız geldiğinde teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. Kazanan son teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
+İhale karesinde her zaman, Şans karesinde %25 olasılıkla boş mülklerden biri eşit olasılıkla seçilir. İhaleyi açmadan **Pas geç** seçeneğiyle devam edebilirsiniz. Başlangıç fiyatı 100 ₺. Sıranız geldiğinde teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. **Tümü** ile tüm nakdinizi teklif edebilirsiniz. Her teklif sırası 15 saniye sürer. Süreyi kaçıran o ihaleden çekilir. Toplam 90 saniye dolduğunda veya daha yüksek teklif verebilecek rakip kalmadığında en yüksek teklifi veren mülkü alır ve teklifini öder. Herkes çekilirse mülk bankada kalır. Boş mülk kalmadığında sıra normal devam eder.
 
 ## Haritalar ve hız
 
@@ -37,7 +37,7 @@ Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, 
 | AVM | 1.050 ₺ | 520 ₺ | 50 ₺ |
 | Otel | 1.200 ₺ | 850 ₺ | 0 ₺ |
 
-Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı en son kurulan yapıyı kaldırır.
+Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
 **İttifak** ile tek bir oyuncuya davet gönderin. Kabul edilirse iki oyuncu birbirine yarı kira öder ve birbirinin yapılarını yıkamaz. **Ortak** düğmesiyle ayrılabilirsiniz. Kazanan bireysel servet üzerinden belirlenir.
 

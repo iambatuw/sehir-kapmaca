@@ -8,7 +8,6 @@ const labels = {
   tax: "Vergi",
   jail: "Hapis",
   park: "İhale",
-  hammer: "Yıkım",
 };
 function pref(key) {
   try {
@@ -22,29 +21,18 @@ function savePref(key, value) {
     localStorage.setItem(key, value);
   } catch {}
 }
-const region =
+let region =
   pref("region") === "istanbul" || (!pref("region") && pref("sehir-kapmaca-v1"))
     ? "istanbul"
     : "tekirdag";
 let local = region === "tekirdag";
 document.body.classList.toggle("coast", local);
-for (const id of ["istanbul", "tekirdag"]) {
-  const b = $("#" + id);
-  b.setAttribute("aria-pressed", region === id);
-  b.onclick = lockMap;
-  function lockMap() {
-    if (!busy && id !== region) {
-      savePref("region", id);
-      location.reload();
-    }
-  }
-}
 const mapNames = (local) =>
   local
-    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik hammer Çorlu Tekirdağ".split(
+    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ".split(
         " ",
       )
-    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla hammer İstanbul Çanakkale".split(
+    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla chance İstanbul Çanakkale".split(
         " ",
       );
 const names = mapNames(local);
@@ -64,7 +52,7 @@ const tiles = names.map((name, i) => {
   const group = Math.min(5, Math.floor(index++ / 3));
   return { name, group, price: 400 + 100 * index };
 });
-const key = local ? "kapmaca-tekirdag-v1" : "sehir-kapmaca-v1";
+let key = local ? "kapmaca-tekirdag-v1" : "sehir-kapmaca-v1";
 function fresh(limit = 20, custom = []) {
   return {
     limit,
@@ -93,28 +81,32 @@ function fresh(limit = 20, custom = []) {
     ],
   };
 }
-let s = fresh(20, JSON.parse(pref("playerNames") || "[]")),
+let s,
   sound = true,
   busy = false,
   ctx;
-try {
-  s = JSON.parse(localStorage.getItem(key)) || s;
-  sound = localStorage.getItem("ses") !== "0";
-} catch {}
-if (!s.buildings) {
-  s.buildings = s.level.map((n) => Array(n).fill("home"));
-  delete s.level;
-  s.pacts = [];
-  s.event = "legacy";
-  s.statement = [];
+function loadSave() {
+  s = fresh(20, JSON.parse(pref("playerNames") || "[]"));
+  try {
+    s = JSON.parse(localStorage.getItem(key)) || s;
+    sound = localStorage.getItem("ses") !== "0";
+  } catch {}
+  if (!s.buildings) {
+    s.buildings = s.level.map((n) => Array(n).fill("home"));
+    delete s.level;
+    s.pacts = [];
+    s.event = "legacy";
+    s.statement = [];
+  }
+  s.players.forEach((p, i) => {
+    if (
+      p.name === "Oyuncu " + (i + 1) &&
+      !s.players.some((q) => q.name === aliases[i])
+    )
+      p.name = aliases[i];
+  });
 }
-s.players.forEach((p, i) => {
-  if (
-    p.name === "Oyuncu " + (i + 1) &&
-    !s.players.some((q) => q.name === aliases[i])
-  )
-    p.name = aliases[i];
-});
+loadSave();
 happenings.legacy = [
   "Oyun devam ediyor",
   "Yeni turda ortak olaylar başlayacak.",
@@ -375,7 +367,7 @@ const special = {
   gift: "Bankadan 1.000 ₺ alırsın.",
   tax: "Bankaya 500 ₺ ödersin.",
   park: "Rastgele bir boş mülk seçilir. İhaleyi başlatabilir veya pas geçebilirsin.",
-  hammer: "Bir yıkım hakkı kazanırsın.",
+
   jail: "Çıkmak için 400 ₺ ödersin.",
 };
 function detail(i) {
@@ -477,6 +469,7 @@ function settings() {
       savePref("playerNames", JSON.stringify(custom));
       if (reset) {
         s = fresh(limit, custom);
+        s.started = true;
         balances = [];
         lastEvent = null;
       } else s.players.forEach((p, i) => (p.name = custom[i]));
@@ -515,10 +508,10 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p>Sağ üstteki ayarlardan 2–6 kişi ve tur sayısını seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede sıran geldiğinde en az 100 ₺ artır veya ücretsiz çekil. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
+    `<p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Çevrimiçi menüsünden 2–6 kişilik oda kurabilir veya kodla katılabilirsin. İhale karesinde her zaman, Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale teklifi gelir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. Sürpriz ihaleyi pas geçebilirsin. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
-<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
+<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
 <p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
@@ -543,9 +536,8 @@ const mapCards = (local) => [
         ],
         [
           "Kumbağ’da şemsiye krizi",
-          "Uçan şemsiyen üç masayı devirdi. 650 ₺ öde. Bu tecrübeyle bir yıkım hakkı kazandın.",
+          "Uçan şemsiyen üç masayı devirdi. 650 ₺ öde.",
           -650,
-          1,
         ],
         [
           "Kiraz festivali",
@@ -556,9 +548,9 @@ const mapCards = (local) => [
     : []),
   [
     "Dayın belediyede!",
-    "Kepçe anahtarı sende. Rakiplerinin iki binasını yıkabilirsin.",
+    "Kepçe anahtarı sende. Bir rakibin tek bir yapısını yıkabilirsin.",
     0,
-    2,
+    1,
   ],
   [
     "Düğünde altın yağdı!",
@@ -577,9 +569,8 @@ const mapCards = (local) => [
   ],
   [
     "Kepçeyi kaçırdın!",
-    "Operatör izinde. Bir rakibinin bir binasını yıkma hakkı kazandın.",
-    0,
-    1,
+    "Kepçeyi yanlış mahalleye götürdün. Yakıt için 300 ₺ öde.",
+    -300,
   ],
   [
     "Kedine sponsor geldi",
@@ -599,9 +590,8 @@ const mapCards = (local) => [
   ],
   [
     "Kentsel dönüşüm!",
-    "Mahalle grubunda yönetici seçildin. Bir yıkım hakkı ve 500 ₺ kazandın.",
+    "Mahalle grubunda yönetici seçildin. 500 ₺ kazandın.",
     500,
-    1,
   ],
 ];
 let cards = mapCards(local);
@@ -762,13 +752,9 @@ function resolve() {
   }
   done(t.name, special[t.type], () => {
     if (t.type === "gift") p.cash += 1000;
-    if (t.type === "hammer") p.rights++;
+
     end(
-      t.type === "hammer"
-        ? "bir yıkım hakkı kazandı."
-        : t.type === "gift"
-          ? "ikramiye aldı."
-          : "başlangıç karesine geldi.",
+      t.type === "gift" ? "ikramiye aldı." : "başlangıç karesine geldi.",
       s.id,
       t.type === "gift" ? 1000 : null,
     );
@@ -920,10 +906,7 @@ $("#break").onclick = lock(() => {
       : [],
   );
   if (!me().rights)
-    return info(
-      "Yıkım hakkın yok",
-      "Yıkım karesine gelerek veya şans kartlarından hak kazanabilirsin.",
-    );
+    return info("Yıkım hakkın yok", "Bu hak sadece Şans kartlarından çıkar.");
   if (!list.length)
     return info(
       "Henüz hedef yok",
@@ -982,8 +965,6 @@ function endAction(msg, id = s.id, amount = null, related = -1) {
 }
 $("#trade").onclick = lock(trade);
 setupTheme();
+$("#sound").innerHTML = line(sound ? "sound" : "mute");
+openHall();
 setupRooms();
-render();
-if (s.auction) auction(s.auction.i);
-else if (s.phase === "land") resolve();
-if (s.phase === "over") results();

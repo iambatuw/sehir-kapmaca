@@ -109,111 +109,215 @@ function trade() {
   edit();
 }
 
-function auction(i) {
-  const name = tiles[i].name;
-  let bidders = s.players.flatMap((p, id) =>
-    !p.out && p.cash >= 100 ? [id] : [],
+const bidWindow = 15000,
+  auctionWindow = 90000;
+let auctionTimer;
+function showSale() {
+  const { i, leader, bid } = s.sale;
+  const sold = leader >= 0;
+  show(
+    sold ? "İhale sonuçlandı" : "Teklif gelmedi",
+    `<div class="saleName">${tiles[i].name}</div>` +
+      (sold
+        ? `${identity(leader)}<p>Mülk ${money(bid)} karşılığında devredildi.</p><div class="metrics"><div>Kalan nakit<b>${money(s.players[leader].cash)}</b></div><div>Yeni kira<b>${money(rent(i))}</b></div></div>`
+        : "<p>Mülk bankada kaldı. Kimse ödeme yapmadı.</p>"),
+    [
+      [
+        "Devam et",
+        () => {
+          delete s.sale;
+          close();
+          render();
+        },
+        true,
+      ],
+    ],
+    "park",
+    true,
   );
-  let withdrawn = s.auction?.withdrawn || [],
-    bid = 0,
-    leader = -1,
-    turn = s.id;
-  if (s.auction) ({ bidders, bid, leader, turn } = s.auction);
-  function cycle(resume = false) {
-    bidders = bidders.filter(
-      (id) => id !== leader && s.players[id].cash >= bid + 100,
-    );
-    if (!bidders.length) {
-      delete s.auction;
-      if (leader < 0) return end(name + " için teklif gelmedi.", -1);
-      s.owner[i] = leader;
-      s.players[leader].cash -= bid;
-      return end("ihaleyi kazandı · " + name, leader, -bid);
-    }
-    if (!resume)
-      do {
-        turn = (turn + 1) % s.players.length;
-      } while (!bidders.includes(turn));
-    s.auction = { i, bidders, bid, leader, turn, withdrawn };
-    render();
-    const p = s.players[turn];
-    const min = bid + 100;
-    const status = (id) =>
-      id === turn
-        ? "Teklif sırası"
-        : id === leader
-          ? "En yüksek teklif"
-          : s.players[id].out
-            ? "Elendi"
-            : bidders.includes(id)
-              ? "Bekliyor"
-              : withdrawn.includes(id)
-                ? "Çekildi"
-                : "Bakiye yetersiz";
-    show(
-      name + " ihalesi",
-      `<div class="bidFacts"><span>Liste fiyatı<b>${money(tiles[i].price)}</b></span><span>Tur kirası<b>${money(rent(i))}</b></span><span>${leader < 0 ? "Açılış" : "En yüksek teklif"}<b>${money(bid || min)}</b></span></div>
-    <div class="bidders">${s.players.map((x, id) => `<div style="--c:${colors[id]}" class="${id === turn ? "deciding" : id === leader ? "leading" : ""}">${identity(id)}<small>${status(id)}</small></div>`).join("")}</div>
+  modal.classList.add("sale");
+}
+function finishSale(a) {
+  if (s.auction !== a) return;
+  clearInterval(auctionTimer);
+  const { i, leader, bid } = a;
+  delete s.auction;
+  const sold =
+    leader >= 0 && s.owner[i] === -1 && s.players[leader].cash >= bid;
+  if (sold) {
+    s.owner[i] = leader;
+    s.players[leader].cash -= bid;
+  }
+  s.sale = { i, leader: sold ? leader : -1, bid: sold ? bid : 0 };
+  end(
+    sold
+      ? "ihaleyi kazandı · " + tiles[i].name
+      : tiles[i].name + " bankada kaldı.",
+    sold ? leader : -1,
+    sold ? -bid : null,
+  );
+  showSale();
+}
+function auction(i) {
+  if (s.owner[i] !== -1 || tiles[i].type) return;
+  if (!s.auction) {
+    const now = Date.now();
+    s.auction = {
+      i,
+      bid: 0,
+      leader: -1,
+      turn: s.id,
+      withdrawn: [],
+      expires: now + auctionWindow,
+    };
+    return advanceAuction(s.auction);
+  }
+  const a = s.auction;
+  a.withdrawn ??= [];
+  a.expires ??= Date.now() + auctionWindow;
+  a.deadline ??= Date.now() + bidWindow;
+  drawAuction(a);
+}
+function advanceAuction(a) {
+  if (a !== s.auction) return;
+  const now = Date.now();
+  a.bidders = s.players.flatMap((p, id) =>
+    !p.out &&
+    id !== a.leader &&
+    !a.withdrawn.includes(id) &&
+    p.cash >= a.bid + 100
+      ? [id]
+      : [],
+  );
+  if (now >= a.expires || !a.bidders.length) return finishSale(a);
+  do {
+    a.turn = (a.turn + 1) % s.players.length;
+  } while (!a.bidders.includes(a.turn));
+  a.deadline = Math.min(now + bidWindow, a.expires);
+  drawAuction(a);
+}
+function timeoutBid(a) {
+  if (s.auction !== a || Date.now() < a.deadline) return false;
+  a.withdrawn.push(a.turn);
+  advanceAuction(a);
+  return true;
+}
+function drawAuction(a) {
+  clearInterval(auctionTimer);
+  const { i, bid, leader, turn, bidders, withdrawn } = a;
+  const name = tiles[i].name;
+  render();
+  const p = s.players[turn];
+  const min = bid + 100;
+  const status = (id) =>
+    id === turn
+      ? "Teklif sırası"
+      : id === leader
+        ? money(bid) + " ile önde"
+        : s.players[id].out
+          ? "Elendi"
+          : bidders.includes(id)
+            ? "Bekliyor"
+            : withdrawn.includes(id)
+              ? "Çekildi"
+              : "Bakiye yetersiz";
+  show(
+    name + " ihalesi",
+    `<div class="bidFacts"><span>Liste fiyatı<b>${money(tiles[i].price)}</b></span><span>Kira<b>${money(rent(i))}</b></span><span>${leader < 0 ? "Açılış" : "En yüksek teklif"}<b>${money(bid || min)}</b></span></div>
+    <div class="bidClock"><strong></strong><progress aria-label="Teklif süresi" max="15000"></progress><span></span></div><div class="bidders">${s.players.map((x, id) => `<div style="--c:${colors[id]}" class="${id === turn ? "deciding" : id === leader ? "leading" : ""}">${identity(id)}<small>${status(id)}</small></div>`).join("")}</div>
     <div class="bidTurn"><b>${p.name} teklif veriyor</b><span>Nakit ${money(p.cash)}</span></div>
     <label for="bid">Teklifin (₺) · En az ${money(min)}</label>
     <div class="bidForm"><input id="bid" type="number" min="${min}" max="${p.cash}" required value="${min}">
-    ${[100, 250, 500].map((n) => `<button data-raise="${n}" ${bid + n > p.cash ? "disabled" : ""}>+${n}</button>`).join("")}</div>
-    <p id="remaining"></p><small>Çekilmek ücretsizdir. Bu ihaleye tekrar katılamazsın.</small>`,
+    ${[100, 250, 500].map((n) => `<button data-raise="${n}" ${bid + n > p.cash ? "disabled" : ""}>+${n}</button>`).join("")}<button id="maxBid">Tümü</button></div>
+    <p id="remaining"></p><small>15 saniyede teklif vermezsen çekilirsin. İhale en fazla 90 saniye sürer.</small>`,
+    [
       [
-        [
-          "Çekil",
-          () => {
-            log("ihaleden çekildi · " + name, turn);
-            withdrawn.push(turn);
-            bidders = bidders.filter((id) => id !== turn);
-            cycle();
-          },
-        ],
-        [
-          "Teklif ver",
-          () => {
-            if (!$("#bid").reportValidity()) return;
-            if (leader >= 0) bidders.push(leader);
-            bid = +$("#bid").value;
-            leader = turn;
-            log(name + " için " + money(bid) + " teklif etti.", turn);
-            cycle();
-          },
-          true,
-        ],
+        "Çekil",
+        () => {
+          log("ihaleden çekildi · " + name, turn);
+          if (s.auction !== a || a.turn !== turn || timeoutBid(a)) return;
+          withdrawn.push(turn);
+          advanceAuction(a);
+        },
       ],
-      "",
-      true,
-    );
-    modal.classList.add("auction");
-    const input = $("#bid");
-    input.oninput = () => {
-      $("#remaining").textContent = input.validity.valid
-        ? "Kazanırsan kalan nakit " + money(p.cash - Number(input.value))
-        : "Teklif " +
-          money(min) +
-          " ile " +
-          money(p.cash) +
-          " arasında tam sayı olmalı.";
-      modal.querySelector(".gold").disabled = !input.validity.valid;
-      modal
-        .querySelectorAll("[data-raise]")
-        .forEach((b) =>
-          b.setAttribute(
-            "aria-pressed",
-            Number(input.value) === bid + Number(b.dataset.raise),
-          ),
-        );
-    };
-    modal.querySelectorAll("[data-raise]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          input.value = bid + Number(b.dataset.raise);
-          input.oninput();
-        }),
-    );
+      [
+        "Teklif ver",
+        () => {
+          if (
+            s.auction !== a ||
+            a.turn !== turn ||
+            timeoutBid(a) ||
+            !input.reportValidity()
+          )
+            return;
+          const offer = input.valueAsNumber;
+          if (!Number.isSafeInteger(offer) || offer < min || offer > p.cash)
+            return;
+          a.bid = offer;
+          a.leader = turn;
+          log(name + " için " + money(offer) + " teklif etti.", turn);
+          advanceAuction(a);
+        },
+        true,
+      ],
+    ],
+    "",
+    true,
+  );
+  modal.classList.add("auction");
+  const input = $("#bid");
+  input.oninput = () => {
+    $("#remaining").textContent = input.validity.valid
+      ? "Kazanırsan kalan nakit " + money(p.cash - Number(input.value))
+      : "Teklif " +
+        money(min) +
+        " ile " +
+        money(p.cash) +
+        " arasında tam sayı olmalı.";
+    modal.querySelector(".gold").disabled = !input.validity.valid;
+    modal
+      .querySelectorAll("[data-raise]")
+      .forEach((b) =>
+        b.setAttribute(
+          "aria-pressed",
+          Number(input.value) === bid + Number(b.dataset.raise),
+        ),
+      );
+  };
+  modal.querySelectorAll("[data-raise]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        input.value = bid + Number(b.dataset.raise);
+        input.oninput();
+      }),
+  );
+  $("#maxBid").onclick = () => {
+    input.value = p.cash;
     input.oninput();
-    modal.dataset.actor = turn;
+  };
+  input.oninput();
+  input.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.repeat) {
+      e.preventDefault();
+      modal.querySelector(".gold").click();
+    }
+  };
+  modal.dataset.actor = turn;
+  const deadline = a.deadline,
+    clock = modal.querySelector(".bidClock");
+  function tick() {
+    if (a !== s.auction || a.deadline !== deadline || !clock.isConnected)
+      return;
+    const now = Date.now() + (room.playing && room.seat ? room.offset || 0 : 0);
+    const left = Math.max(0, deadline - now);
+    clock.querySelector("progress").value = left;
+    clock.querySelector("strong").textContent = Math.ceil(left / 1000) + " sn";
+    clock.querySelector("span").textContent =
+      "İhale · " + Math.max(0, Math.ceil((a.expires - now) / 1000)) + " sn";
+    clock.classList.toggle("urgent", left <= 5000);
+    if (!left && (!room.playing || !room.seat) && timeoutBid(a) && room.playing)
+      syncRoom();
   }
-  cycle(!!s.auction);
+  auctionTimer = setInterval(tick, 150);
+  tick();
 }
