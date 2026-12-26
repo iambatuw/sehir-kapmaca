@@ -421,8 +421,11 @@ function render() {
       ? "Oyun bitti"
       : dot(s.id) + me().name + (me().out ? " elendi" : " oynuyor");
   if (s.auction)
-    $("#turn").innerHTML =
-      dot(s.auction.turn) + "Teklif sırası · " + s.players[s.auction.turn].name;
+    $("#turn").innerHTML = s.auction.live
+      ? "Canlı ihale · " + tiles[s.auction.i].name
+      : dot(s.auction.turn) +
+        "Teklif sırası · " +
+        s.players[s.auction.turn].name;
   $("#roll").textContent =
     { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
     "Devam et";
@@ -645,7 +648,7 @@ $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
     `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. İhalede 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>

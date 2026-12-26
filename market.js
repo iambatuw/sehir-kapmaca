@@ -119,6 +119,8 @@ function trade() {
   edit();
 }
 
+const liveWindow = 30000,
+  extension = 5000;
 const bidWindow = 15000,
   auctionWindow = 90000;
 let auctionTimer;
@@ -179,11 +181,13 @@ function auction(i) {
       leader: -1,
       turn: s.id,
       withdrawn: [],
-      expires: now + auctionWindow,
+      expires: now + (room.playing ? liveWindow : auctionWindow),
+      live: room.playing ? codeOf(16) : null,
     };
     return advanceAuction(s.auction);
   }
   const a = s.auction;
+  if (a.live) return drawLive(a);
   a.withdrawn ??= [];
   a.expires ??= Date.now() + auctionWindow;
   a.deadline ??= Date.now() + bidWindow;
@@ -201,6 +205,7 @@ function advanceAuction(a) {
       : [],
   );
   if (now >= a.expires || !a.bidders.length) return finishSale(a);
+  if (a.live) return drawLive(a);
   do {
     a.turn = (a.turn + 1) % s.players.length;
   } while (!a.bidders.includes(a.turn));
@@ -330,5 +335,204 @@ function drawAuction(a) {
       syncRoom();
   }
   auctionTimer = setInterval(tick, 150);
+  tick();
+}
+
+// The host orders simultaneous offers by arrival. A newer board revision
+// must not discard a higher bid for the same auction.
+function acceptOffer(seat, msg) {
+  const a = s.auction;
+  if (!a?.live || a.live !== msg.live || room.seat !== 0 || !room.playing)
+    return;
+  const now = Date.now();
+  if (now >= a.expires) {
+    finishSale(a);
+    syncRoom();
+    return;
+  }
+  if (!a.bidders.includes(seat)) return;
+  if (msg.withdraw === true) {
+    a.withdrawn.push(seat);
+    log("ihaleden çekildi · " + tiles[a.i].name, seat);
+  } else {
+    const offer = msg.amount;
+    if (
+      !Number.isSafeInteger(offer) ||
+      offer < a.bid + 100 ||
+      offer > s.players[seat].cash
+    )
+      return;
+    a.bid = offer;
+    a.leader = seat;
+    if (a.expires - now <= extension) {
+      a.expires += extension;
+      a.extendedAt = now;
+    }
+    log(tiles[a.i].name + " için " + money(offer) + " teklif etti.", seat);
+  }
+  advanceAuction(a);
+  syncRoom();
+}
+
+function sendOffer(withdraw) {
+  const a = s.auction;
+  if (!a?.live || !a.bidders.includes(room.seat)) return;
+  const input = $("#bid");
+  if (!withdraw && !input.reportValidity()) return;
+  const msg = {
+    type: "offer",
+    live: a.live,
+    withdraw,
+    amount: input.valueAsNumber,
+  };
+  if (room.seat === 0) acceptOffer(0, msg);
+  else send(room.link, msg);
+}
+
+function openLive(a) {
+  show(
+    "Şans ihalesi · " + tiles[a.i].name,
+    '<div class="bidFacts"><span>Liste fiyatı<b>' +
+      money(tiles[a.i].price) +
+      "</b></span><span>Kira<b>" +
+      money(rent(a.i)) +
+      '</b></span><span id="best" aria-live="polite"></span></div>' +
+      '<div class="bidClock"><strong></strong><progress aria-label="Ortak ihale süresi" max="' +
+      liveWindow +
+      '"></progress><span></span></div>' +
+      '<div class="bidders"></div><div class="bidTurn"><b></b><span></span></div>' +
+      '<label for="bid"></label><div class="bidForm" id="bidForm"><input id="bid" type="number" required>' +
+      [100, 250, 500]
+        .map((n) => '<button data-raise="' + n + '">+' + n + "</button>")
+        .join("") +
+      '<button id="maxBid">Tümü</button></div><p id="remaining"></p><small>Herkes aynı anda teklif verebilir. Son 5 saniyedeki her geçerli teklif süreye 5 saniye ekler.</small>',
+    [
+      ["Çekil", () => sendOffer(true)],
+      ["Teklif ver", () => sendOffer(false), true],
+    ],
+    "",
+    true,
+  );
+  modal.classList.add("auction", "live");
+  modal.dataset.live = a.live;
+  const input = $("#bid");
+  input.oninput = () => {
+    input.dataset.typed = "yes";
+    updateOffer(s.auction);
+  };
+  input.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.repeat) {
+      e.preventDefault();
+      modal.querySelector(".gold").click();
+    }
+  };
+  for (const button of modal.querySelectorAll("[data-raise]")) {
+    button.onclick = () => {
+      input.value = s.auction.bid + Number(button.dataset.raise);
+      input.oninput();
+    };
+  }
+  $("#maxBid").onclick = () => {
+    input.value = s.players[room.seat].cash;
+    input.oninput();
+  };
+}
+
+function updateOffer(a) {
+  const input = $("#bid"),
+    seat = room.seat,
+    p = s.players[seat],
+    allowed = a.bidders.includes(seat);
+  const valid = allowed && input.validity.valid;
+  modal.querySelector(".gold").disabled = !valid;
+  modal.querySelector(".row button").disabled = !allowed;
+  input.disabled = !allowed;
+  $("#maxBid").disabled = !allowed;
+  for (const b of modal.querySelectorAll("[data-raise]")) {
+    const value = a.bid + Number(b.dataset.raise);
+    b.disabled = !allowed || value > p.cash;
+    b.setAttribute("aria-pressed", allowed && input.valueAsNumber === value);
+  }
+  $("#remaining").textContent = allowed
+    ? valid
+      ? "Kazanırsan kalan nakit " + money(p.cash - input.valueAsNumber)
+      : "Teklifin " +
+        money(a.bid + 100) +
+        " ile " +
+        money(p.cash) +
+        " arasında olmalı."
+    : seat === a.leader
+      ? "Öndesin. Daha yüksek teklif gelirse tekrar artırabilirsin."
+      : "İhaleyi izliyorsun.";
+}
+
+function drawLive(a) {
+  clearInterval(auctionTimer);
+  render();
+  const seat = room.seat,
+    p = s.players[seat];
+  if (
+    !modal.open ||
+    modal.dataset.live !== a.live ||
+    !modal.classList.contains("live")
+  )
+    openLive(a);
+  const status = (id) =>
+    id === a.leader
+      ? money(a.bid) + " ile önde"
+      : s.players[id].out
+        ? "Elendi"
+        : a.withdrawn.includes(id)
+          ? "Çekildi"
+          : a.bidders.includes(id)
+            ? "Teklif verebilir"
+            : "Bakiye yetersiz";
+  $("#best").innerHTML =
+    (a.leader < 0 ? "Açılış" : "En yüksek teklif") +
+    "<b>" +
+    money(a.bid || 100) +
+    "</b>";
+  modal.querySelector(".bidders").innerHTML = s.players
+    .map(
+      (x, id) =>
+        '<div style="--c:' +
+        colors[id] +
+        '" class="' +
+        (id === a.leader ? "leading" : id === seat ? "deciding" : "") +
+        '">' +
+        identity(id) +
+        "<small>" +
+        status(id) +
+        "</small></div>",
+    )
+    .join("");
+  modal.querySelector(".bidTurn b").textContent = p.name + " · " + status(seat);
+  modal.querySelector(".bidTurn span").textContent = "Nakit " + money(p.cash);
+  const input = $("#bid");
+  input.min = a.bid + 100;
+  input.max = p.cash;
+  if (!a.bidders.includes(seat)) {
+    input.value = "";
+    delete input.dataset.typed;
+  } else if (!input.dataset.typed) input.value = input.min;
+  modal.querySelector("label").textContent =
+    "Teklifin (₺) · En az " + money(a.bid + 100);
+  updateOffer(a);
+  const clock = modal.querySelector(".bidClock");
+  function tick() {
+    if (s.auction !== a || !clock.isConnected) return;
+    const now = Date.now() + (seat ? room.offset || 0 : 0);
+    const left = Math.max(0, a.expires - now);
+    clock.querySelector("strong").textContent = Math.ceil(left / 1000) + " sn";
+    clock.querySelector("progress").value = left;
+    clock.querySelector("span").textContent =
+      a.extendedAt && now - a.extendedAt < 2500 ? "Uzatma +5 sn" : "Ortak süre";
+    clock.classList.toggle("urgent", left <= extension);
+    if (!left && !seat) {
+      finishSale(a);
+      syncRoom();
+    }
+  }
+  auctionTimer = setInterval(tick, 100);
   tick();
 }

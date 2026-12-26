@@ -127,7 +127,7 @@ function connectRoom(host) {
   if (host) relay(true, code, hostReady);
   else setTimeout(backup, 4500);
   if (!window.Peer || !window.RTCPeerConnection) return backup();
-  const id = "sehir-kapmaca-v12-" + code;
+  const id = "sehir-kapmaca-v13-" + code;
   try {
     const peer = (room.peer = new Peer(host ? id : undefined, {
       secure: true,
@@ -272,6 +272,8 @@ function admit(c) {
       syncRoom();
       return;
     }
+    if (c === member.link && room.playing && msg.type === "offer")
+      return acceptOffer(room.seats.indexOf(member), msg);
     if (c === member.link && room.playing && msg.type === "choice")
       act(room.seats.indexOf(member), msg);
   });
@@ -405,14 +407,19 @@ function lockBoard() {
 }
 function decorateDialog() {
   const id = Number(modal.dataset.actor);
-  const mine = id === room.seat;
+  const live = !!s.auction?.live;
+  const mine = live || id === room.seat;
   modal.oncancel = (e) => e.preventDefault();
   modal.querySelector(".netnote")?.remove();
   const note = document.createElement("div");
   note.className = "netnote";
   note.textContent =
     $("#connection").textContent ||
-    (mine ? "Karar sende" : s.players[id].name + " karar veriyor…");
+    (live
+      ? "Canlı ihale"
+      : mine
+        ? "Karar sende"
+        : s.players[id].name + " karar veriyor…");
   const quit = document.createElement("button");
   quit.textContent = "Odadan ayrıl";
   quit.onclick = leaveMatch;
@@ -420,7 +427,9 @@ function decorateDialog() {
   modal.prepend(note);
   for (const child of modal.children)
     child.inert =
-      child !== note && (!mine || room.waiting || !!room.missing?.length);
+      child !== note &&
+      !live &&
+      (!mine || room.waiting || !!room.missing?.length);
 }
 function syncRoom() {
   room.revision++;
@@ -447,7 +456,8 @@ function syncRoom() {
 function receiveState(msg) {
   if (!room.playing) enterMatch(msg.map);
   if (msg.revision <= room.revision) return;
-  close();
+  if (!msg.state.auction?.live || msg.state.auction.live !== s.auction?.live)
+    close();
   room.waiting = false;
   room.revision = msg.revision;
   s = msg.state;
@@ -530,6 +540,7 @@ function applyStep(step) {
   return true;
 }
 async function act(seat, msg) {
+  if (s.auction?.live) return;
   if (
     room.waiting ||
     busy ||
@@ -577,6 +588,7 @@ function setupRooms() {
       if (!room.playing || s.phase === "over") return;
       const b = e.target.closest("button");
       if (!b) return;
+      if (s.auction?.live && b.closest(".auction .row")) return;
       const root = moves.includes(b.id) || b.id === "roll";
       if (!root && !(room.shared && b.closest(".row"))) return;
       e.preventDefault();
