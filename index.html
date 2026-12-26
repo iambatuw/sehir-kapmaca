@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Şehir Kapmaca • 4 kişilik şehir ticareti</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <h1><span id="logo"></span>Şehir Kapmaca</h1>
+      <div id="maps">
+        <button id="istanbul">İstanbul</button
+        ><button id="tekirdag">Tekirdağ</button>
+      </div>
+      <button id="speed" title="Animasyon hızını değiştir"></button
+      ><button id="rules" aria-label="Nasıl oynanır?">Nasıl oynanır?</button>
+      <button id="sound" aria-label="Ses"></button>
+      <button id="settings" aria-label="Oyun ayarları"></button>
+    </nav>
+  </header>
+  <main>
+    <section id="board" aria-label="Oyun tahtası">
+      <div id="scene"></div>
+    </section>
+    <aside>
+      <section id="roster">
+        <h2>Oyuncular <span id="round"></span></h2>
+        <div id="players"></div>
+      </section>
+      <section id="controls">
+        <div id="turn"></div>
+        <div id="play">
+          <div id="dice"></div>
+          <button class="gold" id="roll">Zar at</button>
+        </div>
+        <div id="actions">
+          <button id="trade">Ticaret</button><button id="build">İnşa et</button
+          ><button id="break">Yıkım</button>
+        </div>
+      </section>
+      <section id="news">
+        <h2>Oyun günlüğü</h2>
+        <div id="log" aria-live="polite"></div>
+      </section>
+    </aside>
+  </main>
+  <dialog aria-labelledby="title"></dialog>
+  <script src="art.js"></script>
+  <script src="market.js"></script>
+  <script src="game.js"></script>
+</html>

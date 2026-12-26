@@ -1,0 +1,790 @@
+const $ = (s) => document.querySelector(s),
+  modal = $("dialog");
+const money = (n) => n.toLocaleString("tr-TR") + " ₺";
+const labels = {
+  start: "Başlangıç",
+  chance: "Şans",
+  gift: "İkramiye",
+  tax: "Vergi",
+  jail: "Hapis",
+  park: "Mola",
+  hammer: "Yıkım",
+};
+function pref(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function savePref(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+const region =
+  pref("region") === "istanbul" || (!pref("region") && pref("sehir-kapmaca-v1"))
+    ? "istanbul"
+    : "tekirdag";
+const local = region === "tekirdag";
+document.body.classList.toggle("coast", local);
+for (const id of ["istanbul", "tekirdag"]) {
+  const b = $("#" + id);
+  b.setAttribute("aria-pressed", region === id);
+  b.onclick = lockMap;
+  function lockMap() {
+    if (!busy && id !== region) {
+      savePref("region", id);
+      location.reload();
+    }
+  }
+}
+const names = local
+  ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax park Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa gift Marmaraereğlisi Yeniçiftlik hammer Çorlu Tekirdağ".split(
+      " ",
+    )
+  : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax park Mersin Adana Antalya chance Konya Kayseri Ankara gift İzmir Muğla hammer İstanbul Çanakkale".split(
+      " ",
+    );
+const bands = [
+  "#ff7374",
+  "#ffac46",
+  "#ffd641",
+  "#50d888",
+  "#49cef5",
+  "#538dff",
+  "#af81ff",
+  "#ff84c3",
+];
+let index = 0;
+const tiles = names.map((name, i) => {
+  if (labels[name]) return { type: name, name: labels[name] };
+  const group = Math.min(5, Math.floor(index++ / 3));
+  return { name, group, price: 400 + 100 * index };
+});
+const key = local ? "kapmaca-tekirdag-v1" : "sehir-kapmaca-v1";
+function fresh(limit = 20, custom = []) {
+  return {
+    limit,
+    round: 1,
+    id: 0,
+    phase: "roll",
+    dice: [3, 5],
+    owner: names.map(() => -1),
+    level: names.map(() => 0),
+    players: colors.map((_, i) => ({
+      name: custom[i] || "Oyuncu " + (i + 1),
+      cash: 5000,
+      pos: 0,
+      rights: 0,
+      out: false,
+    })),
+    log: [["Oyun başladı! İlk zarı at.", -1]],
+  };
+}
+let s = fresh(20, JSON.parse(pref("playerNames") || "[]")),
+  sound = true,
+  busy = false,
+  ctx;
+try {
+  s = JSON.parse(localStorage.getItem(key)) || s;
+  sound = localStorage.getItem("ses") !== "0";
+} catch {}
+const me = () => s.players[s.id],
+  owned = (id) => s.owner.flatMap((x, i) => (x === id ? [i] : []));
+const worth = (id) =>
+  s.players[id].cash +
+  owned(id).reduce((v, i) => v + tiles[i].price + 500 * s.level[i], 0);
+function rent(i) {
+  const group = tiles[i].group;
+  const set = tiles.every(
+    (t, k) => t.group !== group || s.owner[k] === s.owner[i],
+  );
+  return (
+    (tiles[i].price * 0.3 + 400 * s.level[i]) * (set && s.owner[i] >= 0 ? 2 : 1)
+  );
+}
+function log(msg, id = s.id) {
+  s.log.unshift([msg, id]);
+  s.log.length = Math.min(60, s.log.length);
+}
+function beep(freq = 550) {
+  if (!sound) return;
+  try {
+    ctx ??= new AudioContext();
+    const a = ctx.createOscillator(),
+      b = ctx.createGain();
+    a.frequency.value = freq;
+    b.gain.value = 0.06;
+    b.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+    a.connect(b).connect(ctx.destination);
+    a.start();
+    a.stop(ctx.currentTime + 0.17);
+  } catch {}
+}
+const dot = (id) =>
+  `<span class="dot" style="--c:${colors[id] || "#879aba"}"></span>`;
+const lock = (fn) => () => {
+  if (!busy) fn();
+};
+for (const id of ["rules", "trade", "build", "break"])
+  $("#" + id).insertAdjacentHTML("afterbegin", line(id));
+$("#logo").innerHTML = icons.logo;
+$("#settings").innerHTML = line("settings");
+for (const id of ["roster", "news"])
+  $("#" + id + " h2").insertAdjacentHTML("afterbegin", line(id));
+tiles.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "tile " + (t.type ? "special " + t.type : "");
+  b.style.gridArea =
+    i <= 8
+      ? "7/" + (i + 1)
+      : i <= 14
+        ? 15 - i + "/9"
+        : i <= 22
+          ? "1/" + (23 - i)
+          : i - 21 + "/1";
+  b.onclick = lock(() => detail(i));
+  $("#board").append(b);
+});
+function board(changed) {
+  document.querySelectorAll(".tile").forEach((b, i) => {
+    if (changed && !changed.includes(i)) return;
+    const t = tiles[i],
+      id = s.owner[i],
+      p = s.players.flatMap((x, k) => (!x.out && x.pos === i ? [k] : []));
+    b.classList.toggle("long", t.name.length > 10);
+    b.style.setProperty("--owner", colors[id] || "transparent");
+    b.classList.toggle("owned", id >= 0);
+    b.innerHTML =
+      (t.type
+        ? icons[t.type] + t.name
+        : `<span class="band" style="--band:${bands[t.group]}">${id < 0 ? "" : id + 1 + " " + "★".repeat(s.level[i])}</span>${t.name}<small>${money(id < 0 ? t.price : rent(i))}</small>`) +
+      (p.length ? `<span class="pins">${p.map(pawn).join("")}</span>` : "");
+    b.title = [
+      t.name,
+      id >= 0 ? s.players[id].name : "",
+      ...p.map((k) => s.players[k].name),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  });
+}
+function dice() {
+  $("#dice").innerHTML = s.dice.map(die).join("");
+}
+
+let pace = Number(pref("pace")) || 0;
+function factor() {
+  return [s.round >= 10 ? 3 : s.round >= 5 ? 2 : 1, 1, 2, 4][pace] || 1;
+}
+function displayPace() {
+  $("#speed").innerHTML = line("clock") + (pace ? "" : "Oto ") + factor() + "×";
+  document.body.style.setProperty("--duration", 240 / factor() + "ms");
+}
+$("#speed").onclick = () => {
+  pace = (pace + 1) % 4;
+  savePref("pace", pace);
+  displayPace();
+};
+let balances = [];
+function render() {
+  displayPace();
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+  } catch {}
+  board();
+  dice();
+  $("#sound").innerHTML = line(sound ? "sound" : "mute");
+  $("#sound").title = sound ? "Sesi kapat" : "Sesi aç";
+  $("#round").textContent = "Tur " + s.round + " / " + s.limit;
+  $("#players").innerHTML = s.players
+    .map(
+      (p, i) =>
+        `<button style="--c:${colors[i]}" class="person ${s.id === i ? "active" : ""}">${pawn(i)}<b>${p.name}</b><em>${line("build")}${owned(i).length}</em><strong>${p.out ? "İflas" : money(p.cash)}</strong></button>`,
+    )
+    .join("");
+  document
+    .querySelectorAll(".person")
+    .forEach((b, i) => (b.onclick = lock(() => profile(i))));
+
+  document.querySelectorAll(".person").forEach((b, i) => {
+    const change = s.players[i].cash - balances[i];
+    if (change) {
+      const pop = document.createElement("span");
+      pop.className = "delta " + (change < 0 ? "loss" : "");
+      pop.textContent = (change > 0 ? "+" : "") + money(change);
+      b.append(pop);
+      setTimeout(() => pop.remove(), 1250);
+    }
+  });
+  balances = s.players.map((p) => p.cash);
+  $("#turn").innerHTML =
+    s.phase === "over"
+      ? "Oyun bitti"
+      : dot(s.id) + me().name + (me().out ? " elendi" : " oynuyor");
+  $("#roll").textContent =
+    { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
+    "Devam et";
+  $("#log").innerHTML = s.log
+    .map(([msg, i]) => "<div>" + dot(i) + msg + "</div>")
+    .join("");
+  $("#break").innerHTML =
+    line("break") + "Yıkım" + (me().rights ? " (" + me().rights + ")" : "");
+  for (const b of document.querySelectorAll("#actions button"))
+    b.disabled = s.phase === "over" || me().out;
+}
+function close() {
+  modal.close();
+}
+function show(
+  title,
+  body,
+  buttons = [["Kapat", close]],
+  icon = "",
+  forced = false,
+) {
+  modal.className = icon === "chance" ? "card" : "";
+  modal.innerHTML =
+    (icons[icon] || "") +
+    '<h2 id="title">' +
+    title +
+    "</h2>" +
+    body +
+    '<div class="row"></div>';
+  modal.oncancel = (e) => {
+    if (forced) e.preventDefault();
+  };
+  for (const [label, fn, primary] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = fn;
+    if (primary) b.className = "gold";
+    $(".row").append(b);
+  }
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  modal.querySelector("input,select,button")?.focus();
+}
+function info(title, text) {
+  show(title, "<p>" + text + "</p>");
+}
+function profile(i) {
+  const p = s.players[i];
+  show(
+    p.name,
+    `<p>Toplam servet ‧ ${money(worth(i))}<br>Yıkım hakkı ‧ ${p.rights}<br>Konum ‧ ${tiles[p.pos].name}</p>` +
+      (owned(i)
+        .map(
+          (k) =>
+            `<p>${tiles[k].name} ${"★".repeat(s.level[k])} · Kira ${money(rent(k))}</p>`,
+        )
+        .join("") || "Henüz şehir yok."),
+    [
+      ["Kapat", close],
+      ["İsimleri düzenle", settings, true],
+    ],
+  );
+}
+const special = {
+  start: "Başlangıçtan geçince 1.500 ₺ alırsın.",
+  chance: "Bir sürpriz kartı çekersin.",
+  gift: "Bankadan 1.000 ₺ alırsın.",
+  tax: "Bankaya 500 ₺ ödersin.",
+  park: "Piknik molası! Masraf yok.",
+  hammer: "Bir yıkım hakkı kazanırsın.",
+  jail: "Çıkmak için 400 ₺ ödersin.",
+};
+function detail(i) {
+  const t = tiles[i],
+    o = s.owner[i];
+  if (t.type)
+    return show(t.name, "<p>" + special[t.type] + "</p>", undefined, t.type);
+  const buttons = [["Kapat", close]];
+  if (o === s.id && s.phase !== "over" && s.level[i] < 3)
+    buttons.push(["İnşa et", () => build(i), true]);
+  show(
+    t.name,
+    `<p>${o < 0 ? "Satılık" : dot(o) + " " + s.players[o].name} · ${money(t.price)}</p><p>Kira ‧ ${money(rent(i))}<br>Bina ‧ ${s.level[i]} / 3</p><p>İki kat kira için aynı renkteki tüm şehirleri topla.</p>`,
+    buttons,
+  );
+}
+function settings() {
+  show(
+    "Oyun ayarları",
+    s.players
+      .map(
+        (p, i) =>
+          `<label>${dot(i)} Oyuncu ${i + 1}<input maxlength="14" value="${p.name}"></label>`,
+      )
+      .join("") +
+      "<label>Yeni oyunun süresi<select>" +
+      [10, 20, 30, 50]
+        .map(
+          (n) =>
+            `<option ${s.limit === n ? "selected" : ""} value="${n}">${n} tur</option>`,
+        )
+        .join("") +
+      '</select></label><button id="restart">Yeni oyun başlat</button>',
+    [
+      ["Vazgeç", close],
+      ["İsimleri kaydet", () => save(false), true],
+    ],
+  );
+  function save(reset) {
+    const custom = Array.from(
+      modal.querySelectorAll("input"),
+      (b, i) => b.value.replace(/[<>&"']/g, "").trim() || "Oyuncu " + (i + 1),
+    );
+    if (new Set(custom).size !== 4)
+      return info("İsimler aynı", "Her oyuncu için farklı bir isim seçin.");
+    savePref("playerNames", JSON.stringify(custom));
+    if (reset) {
+      const limit = Number(modal.querySelector("select").value);
+      show(
+        "Yeni oyun?",
+        `<p>Mevcut kayıt silinecek. Dört oyuncu ${limit} tur boyunca yarışacak.</p>`,
+        [
+          ["Vazgeç", settings],
+          [
+            "Başlat",
+            () => {
+              s = fresh(limit, custom);
+              balances = [];
+              close();
+              render();
+            },
+            true,
+          ],
+        ],
+      );
+    } else {
+      s.players.forEach((p, i) => (p.name = custom[i]));
+      close();
+      render();
+    }
+  }
+  $("#restart").onclick = () => save(true);
+}
+$("#settings").onclick = lock(settings);
+$("#sound").onclick = () => {
+  sound = !sound;
+  try {
+    localStorage.setItem("ses", sound ? "1" : "0");
+  } catch {}
+  $("#sound").innerHTML = line(sound ? "sound" : "mute");
+  $("#sound").title = sound ? "Sesi kapat" : "Sesi aç";
+  beep();
+};
+$("#rules").onclick = () =>
+  show(
+    "Nasıl oynanır?",
+    `<p>Dört kişi aynı ekrandan sırayla oynar. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir, pas geçebilir veya ihaleye çıkarabilirsin. İhalede herkes sırayla en az 100 ₺ artırır ya da çekilir. Rakibin şehrine gelirsen kira ödersin.</p>
+<p><b>2. Şehirlerini geliştir.</b> Her bina 500 ₺ tutar ve kirayı 400 ₺ artırır. Üç bina sınırı var. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, bina yıldızları ve kira görünür.</p>
+<p><b>3. Pazarlık yap.</b> Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Binalar şehirle birlikte devredilir. Şans veya yıkım karesinde kazandığın hakkı rakibin bir binasını yıkmak için saklayabilirsin.</p>
+<p><b>4. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
+<p>Son kalan veya son turda nakit, şehir ve bina değerleri toplamı en yüksek olan kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+  );
+
+const cards = [
+  ...(local
+    ? [
+        [
+          "Çorlu’da servis turu",
+          "Servis şoförü seni son durakta unuttu. Eve taksiyle dönmek için 450 ₺ öde.",
+          -450,
+        ],
+        [
+          "Çerkezköy mesaisi",
+          "Fabrikada ışığı kapatmaya gittin, vardiya yazdılar. +1.400 ₺",
+          1400,
+        ],
+        [
+          "Köfte kuyruğu",
+          "Sıranı satıp bir haftalık yemek parasını çıkardın. +850 ₺",
+          850,
+        ],
+        [
+          "Kumbağ’da şemsiye krizi",
+          "Uçan şemsiyen üç masayı devirdi. 650 ₺ öde. Bu tecrübeyle bir yıkım hakkı kazandın.",
+          -650,
+          1,
+        ],
+        [
+          "Kiraz festivali",
+          "Çekirdek tükürme yarışında jüriyi de geçtin. +1.200 ₺",
+          1200,
+        ],
+      ]
+    : []),
+  [
+    "Dayın belediyede!",
+    "Kepçe anahtarı sende. Rakiplerinin iki binasını yıkabilirsin.",
+    0,
+    2,
+  ],
+  [
+    "Düğünde altın yağdı!",
+    "Gelinle damadı tanımıyorsun ama takı çantası sende kaldı. +2.000 ₺",
+    2000,
+  ],
+  [
+    "Martıya simit attın",
+    "Martı sana tapu getirdi. Banka geri almak için 1.500 ₺ ödüyor.",
+    1500,
+  ],
+  [
+    "Kombi açık kalmış!",
+    "Bütün mahalleyi ısıttın. Faturanın sana düşen kısmı 900 ₺.",
+    -900,
+  ],
+  [
+    "Kepçeyi kaçırdın!",
+    "Operatör izinde. Bir rakibinin bir binasını yıkma hakkı kazandın.",
+    0,
+    1,
+  ],
+  [
+    "Kedine sponsor geldi",
+    "Bir kutunun içinde uyuyarak senden çok kazandı. +1.200 ₺",
+    1200,
+  ],
+  ["Menüde fiyat yoktu", "Boğaz manzaralı iki çay için 750 ₺ öde.", -750],
+  [
+    "Yanlışlıkla fenomen oldun",
+    "Otobüste uyurken çekilen videon 3 milyon izlendi. +1.800 ₺",
+    1800,
+  ],
+  [
+    "Çekici seni de çekti",
+    "Arabada uyuyordun. Otoparktan çıkmak için 600 ₺ öde.",
+    -600,
+  ],
+  [
+    "Kentsel dönüşüm!",
+    "Mahalle grubunda yönetici seçildin. Bir yıkım hakkı ve 500 ₺ kazandın.",
+    500,
+    1,
+  ],
+];
+function charge(amount, to = -1) {
+  const p = me(),
+    value = (i) => tiles[i].price + 500 * s.level[i];
+  for (const i of owned(s.id).sort((a, b) => value(a) - value(b))) {
+    if (p.cash >= amount) break;
+    const proceeds = value(i) / 2;
+    p.cash += proceeds;
+    s.owner[i] = -1;
+    s.level[i] = 0;
+    log(tiles[i].name + " bankaya satıldı: " + money(proceeds));
+  }
+  const paid = Math.min(amount, p.cash);
+  p.cash -= paid;
+  if (to >= 0) s.players[to].cash += paid;
+  if (paid < amount) {
+    p.out = true;
+    log(p.name + " iflas etti.");
+  }
+  return paid;
+}
+function end(msg) {
+  close();
+  s.phase = "end";
+  if (msg) log(msg);
+  if (s.players.filter((p) => !p.out).length === 1) return results();
+  render();
+}
+function resolve() {
+  const p = me(),
+    i = p.pos,
+    t = tiles[i],
+    o = s.owner[i];
+  const done = (title, body, fn, icon = t.type) =>
+    show(title, "<p>" + body + "</p>", [["Tamam", fn, true]], icon, true);
+  if (!t.type && o < 0) {
+    const afford = p.cash >= t.price;
+    const buttons = [
+      ["Pas geç", () => end(t.name + " alınmadı.")],
+      ["İhale", () => auction(i)],
+    ];
+    if (afford)
+      buttons.push([
+        "Satın al",
+        () => {
+          s.owner[i] = s.id;
+          p.cash -= t.price;
+          end(p.name + " " + t.name + " şehrini aldı. −" + money(t.price));
+        },
+        true,
+      ]);
+    return show(
+      t.name,
+      `<div class="deed" style="background:${bands[t.group]}"></div><p>Satış fiyatı ‧ ${money(t.price)}<br>Kira ‧ ${money(rent(i))}</p><p>${afford ? "Satın alırsan kalan paran: " + money(p.cash - t.price) : "Bu şehir için yeterli paran yok."}</p>`,
+      buttons,
+      "",
+      true,
+    );
+  }
+  if (!t.type && o === s.id) return end(t.name + " senin. Kira yok!");
+  if (t.type === "chance") {
+    const [title, text, cash, rights = 0] = cards[s.card];
+    return done(title, text, () => {
+      p.rights += rights;
+      if (cash < 0) charge(-cash);
+      else p.cash += cash;
+      end(
+        title +
+          " " +
+          (cash ? money(cash) : "") +
+          (rights ? " +" + rights + " yıkım" : ""),
+      );
+    });
+  }
+  if (o >= 0 || ["tax", "jail"].includes(t.type)) {
+    const cost = o >= 0 ? rent(i) : t.type === "tax" ? 500 : 400;
+    const reason = o >= 0 ? s.players[o].name + " için kira" : t.name;
+    if (factor() >= 2 && p.cash >= cost) {
+      charge(cost, o);
+      return end(p.name + " · " + reason + " −" + money(cost));
+    }
+    return done(
+      t.name,
+      reason +
+        " ‧ " +
+        money(cost) +
+        (p.cash < cost
+          ? "<br>Nakit yetersiz. Banka gerekirse mülklerini yarı değerine alacak."
+          : ""),
+      () => {
+        const paid = charge(cost, o);
+        end(p.name + " · " + reason + " −" + money(paid));
+      },
+    );
+  }
+  done(t.name, special[t.type], () => {
+    if (t.type === "gift") p.cash += 1000;
+    if (t.type === "hammer") p.rights++;
+    end(
+      p.name +
+        " · " +
+        t.name +
+        (t.type === "gift"
+          ? " +1.000 ₺"
+          : t.type === "hammer"
+            ? " +1 hak"
+            : ""),
+    );
+  });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const random = (n) => Math.floor(Math.random() * n);
+async function roll() {
+  busy = true;
+  $("#roll").disabled = true;
+  $("#rules").disabled = true;
+  $("#dice").classList.add("spin");
+  const scene = $("#scene");
+  scene.innerHTML = '<div id="cast"></div>';
+  for (let i = 0; i < Math.ceil(8 / factor()); i++) {
+    s.dice = [1 + random(6), 1 + random(6)];
+    dice();
+    $("#cast").innerHTML = $("#dice").innerHTML;
+    beep(320 + i * 45);
+    await wait(65);
+  }
+  $("#dice").classList.remove("spin");
+  $("#cast").classList.add("settled");
+  await wait(300 / factor());
+  scene.innerHTML = "";
+  const p = me(),
+    steps = s.dice[0] + s.dice[1];
+  for (let k = 0; k < steps; k++) {
+    const marker = () =>
+      document.querySelectorAll(".tile")[p.pos].querySelectorAll(".pins svg")[
+        s.players
+          .slice(0, s.id)
+          .filter((other) => !other.out && other.pos === p.pos).length
+      ];
+    const before = marker().getBoundingClientRect();
+    const prev = p.pos;
+    p.pos = (p.pos + 1) % tiles.length;
+    if (!p.pos) {
+      p.cash += 1500;
+      log(p.name + " başlangıçtan geçti. +1.500 ₺");
+    }
+    board([prev, p.pos]);
+    const piece = marker(),
+      after = piece.getBoundingClientRect();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      piece.animate(
+        [
+          {
+            transform:
+              "translate(" +
+              (before.left - after.left) +
+              "px," +
+              (before.top - after.top) +
+              "px)",
+          },
+          {
+            transform:
+              "translate(" +
+              (before.left - after.left) / 2 +
+              "px," +
+              ((before.top - after.top) / 2 - 9) +
+              "px) scale(1.15)",
+          },
+          { transform: "none" },
+        ],
+        { duration: 155 / factor(), easing: "ease-out" },
+      );
+    beep(420 + 25 * k);
+    await wait(170 / factor());
+  }
+  busy = false;
+  $("#roll").disabled = false;
+  $("#rules").disabled = false;
+  log(p.name + " " + steps + " attı. Durak: " + tiles[p.pos].name);
+  s.phase = "land";
+  s.card = random(cards.length);
+  render();
+  resolve();
+}
+function next() {
+  do {
+    s.id = (s.id + 1) % 4;
+    if (s.id === 0) {
+      if (s.round >= s.limit) return results();
+      s.round++;
+    }
+  } while (me().out);
+  s.phase = "roll";
+  render();
+  beep();
+}
+function results() {
+  s.phase = "over";
+  render();
+  const ids = [0, 1, 2, 3]
+    .filter((i) => !s.players[i].out)
+    .sort((a, b) => worth(b) - worth(a));
+  const winners = ids.filter((i) => worth(i) === worth(ids[0]));
+  show(
+    winners.map((i) => s.players[i].name).join(" ve ") +
+      (winners.length > 1 ? " berabere!" : " kazandı!"),
+    ids
+      .map(
+        (i) =>
+          "<p>" +
+          dot(i) +
+          " " +
+          s.players[i].name +
+          " · " +
+          money(worth(i)) +
+          "</p>",
+      )
+      .join(""),
+    [
+      ["Tahtaya dön", close],
+      ["Yeni oyun", settings, true],
+    ],
+    "gift",
+  );
+}
+$("#roll").onclick = lock(() =>
+  ({ roll, end: next, over: results, land: resolve })[s.phase](),
+);
+const options = (ids) =>
+  ids
+    .map(
+      (i) =>
+        `<option value="${i}">${tiles[i].name} · ${s.level[i]} bina</option>`,
+    )
+    .join("");
+function build(city) {
+  const list = owned(s.id).filter((i) => s.level[i] < 3);
+  if (!list.length)
+    return info(
+      "İnşa et",
+      "Önce bir şehir satın al. Bir şehre en fazla üç bina kurabilirsin.",
+    );
+  if (me().cash < 500) return info("İnşa et", "Bir bina için 500 ₺ gerekiyor.");
+  show(
+    "Bina kur",
+    "<p>Bir bina 500 ₺ tutar. Kira en az 400 ₺ artar.</p><select>" +
+      options(list) +
+      "</select>",
+    [
+      ["Vazgeç", close],
+      [
+        "İnşa et",
+        () => {
+          const i = +modal.querySelector("select").value;
+          s.level[i]++;
+          me().cash -= 500;
+          log(tiles[i].name + " için bina kuruldu. Kira " + money(rent(i)));
+          close();
+          render();
+          beep();
+        },
+        true,
+      ],
+    ],
+  );
+  if (list.includes(city)) modal.querySelector("select").value = city;
+}
+$("#build").onclick = lock(build);
+$("#break").onclick = lock(() => {
+  const list = tiles.flatMap((_, i) =>
+    s.level[i] && s.owner[i] !== s.id ? [i] : [],
+  );
+  if (!me().rights)
+    return info(
+      "Yıkım hakkın yok",
+      "Yıkım karesine gelerek veya şans kartlarından hak kazanabilirsin.",
+    );
+  if (!list.length)
+    return info(
+      "Henüz hedef yok",
+      "Rakiplerin bina kurunca yıkım hakkını kullanabilirsin. Kalan hak: " +
+        me().rights,
+    );
+  show(
+    "Yıkım zamanı",
+    "<p>Seçtiğin şehirde bir bina yıkılır. Kalan hak: " +
+      me().rights +
+      "</p><select>" +
+      list
+        .map(
+          (i) =>
+            `<option value="${i}">${tiles[i].name} · ${s.players[s.owner[i]].name}</option>`,
+        )
+        .join("") +
+      "</select>",
+    [
+      ["Vazgeç", close],
+      [
+        "Binayı yık",
+        () => {
+          const i = +modal.querySelector("select").value;
+          s.level[i]--;
+          me().rights--;
+          endAction(me().name + " bir bina yıktı: " + tiles[i].name);
+        },
+        true,
+      ],
+    ],
+    "hammer",
+  );
+});
+function endAction(msg) {
+  log(msg);
+  close();
+  render();
+  beep(740);
+}
+$("#trade").onclick = lock(trade);
+render();
+if (s.phase === "land") resolve();
+if (s.phase === "over") results();
