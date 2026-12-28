@@ -154,6 +154,11 @@ const happenings = {
     "Kendini mahallenin sahibi sanan bir grup genç bir oyuncuyu darp edip parasını aldı. Bir de ‘mahalle aidatı’ dediler. Kayıp en fazla 300 ₺.",
     "jail",
   ],
+  sidewalkScuffle: [
+    "Tipli gençlerle arbede",
+    "Köşe başındaki tipli gençler bir oyuncuya saldırdı. Arbedede oyuncunun cebinden en fazla 150 ₺ eksildi.",
+    "jail",
+  ],
   fakeValet: [
     "Korsan vale",
     "Bir oyuncunun arabasını iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Kayıp en fazla 200 ₺.",
@@ -200,6 +205,7 @@ const surpriseCash = {
   extortion: -250,
   lostWallet: -150,
   streetPosers: -300,
+  sidewalkScuffle: -150,
   fakeValet: -200,
   weddingGuest: 500,
   danceContest: 350,

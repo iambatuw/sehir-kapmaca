@@ -58,7 +58,7 @@ Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmay�
 
 Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
 
-Gece gaspı, zorla içki parası alınması ve otobüste cüzdan kaybı rastgele bir oyuncunun nakdinden sırasıyla en fazla 400 ₺, 250 ₺ veya 150 ₺ düşürür. Mahalle artistleri en fazla 300 ₺, korsan vale en fazla 200 ₺ alır. Diyanet ek bütçe istediğinde her oyuncunun kendi sırası başlarken nakdinden en fazla 350 ₺ kesilir. Bu olayların, faiz değişikliklerinin ve bayram tatilinin açılır bildirimi tur başına bir kez görünür. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
+Gece gaspı, zorla içki parası alınması ve otobüste cüzdan kaybı rastgele bir oyuncunun nakdinden sırasıyla en fazla 400 ₺, 250 ₺ veya 150 ₺ düşürür. Mahalle artistleri en fazla 300 ₺, korsan vale en fazla 200 ₺, tipli gençlerle arbede en fazla 150 ₺ kaybettirir. Diyanet ek bütçe istediğinde her oyuncunun kendi sırası başlarken nakdinden en fazla 350 ₺ kesilir. Bu olayların, faiz değişikliklerinin ve bayram tatilinin açılır bildirimi tur başına bir kez görünür. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
 
 Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ kazandırır. Her olayın ödülünü rastgele seçilen bir oyuncu alır ve kazanç tur dökümünde görünür.
 
