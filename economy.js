@@ -94,10 +94,12 @@ const pactIcon = () =>
 const normalLoanRate = 9;
 const interestEvents = {
   rates: { min: 12, max: 22, legacy: 18 },
+  rateSpike: { min: 28, max: 40, legacy: 28 },
   relief: { min: 2, max: 8, legacy: 5 },
 };
 const happenings = {
   rates: ["Faizler yükseldi", "", "tax"],
+  rateSpike: ["Faiz şoku", "", "tax"],
   relief: ["Faiz indirimi", "", "firm"],
   vacation: [
     "Bayram tatili",
@@ -283,7 +285,7 @@ function roundEventChoices() {
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
   return eligible.flatMap((event) =>
-    Array(event === "rates" ? 6 : event === "relief" ? 1 : 2).fill(event),
+    Array(event === "rates" ? 6 : ["relief", "rateSpike"].includes(event) ? 1 : 2).fill(event),
   );
 }
 function beginRound() {
@@ -626,7 +628,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (["rates", "relief", "vacation"].includes(s.event) || surpriseRewards[s.event] || turnLevies[s.event]);
+    (interestEvents[s.event] || s.event === "vacation" || surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {

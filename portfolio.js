@@ -119,6 +119,8 @@ const loanPrincipal = 1500;
 const loanPeriods = 5;
 const loanCooldown = 2;
 const lateFee = 150;
+const earlyInstallmentDiscount = 50;
+const emergencyRepayment = (principal) => Math.ceil(principal * 2.25);
 function loanBlock(p) {
   if (p.loan) return "Aktif kredin var.";
   if (s.round < (p.nextLoanRound ?? 0))
@@ -130,6 +132,7 @@ function installmentAtRate(rate) {
 }
 function payment(p, rate = normalLoanRate) {
   if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
+  if (p.emergencyLoan) return Math.floor(p.loan / p.periods);
   return installmentAtRate(rate);
 }
 function recordInstallment(paid, early = false) {
@@ -154,15 +157,17 @@ function closeLoan(p) {
   p.loan = p.periods = 0;
   p.nextLoanRound = s.round + loanCooldown;
   delete p.legacyLoan;
+  delete p.emergencyLoan;
   delete p.loanDeferred;
   delete p.loanLateFee;
   delete p.prepaidInstallment;
 }
-function takeLoan() {
+function takeLoan(principal = loanPrincipal, emergency = false) {
   const p = me();
-  p.cash += loanPrincipal;
-  p.loan = loanPeriods * installmentAtRate(normalLoanRate);
-  p.periods = loanPeriods;
+  p.cash += principal;
+  p.loan = emergency ? emergencyRepayment(principal) : loanPeriods * installmentAtRate(normalLoanRate);
+  p.periods = emergency ? Math.min(loanPeriods, p.loan) : loanPeriods;
+  p.emergencyLoan = emergency;
   delete p.legacyLoan;
 }
 function bankOps() {
@@ -176,18 +181,22 @@ function bankOps() {
       `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(loanPeriods * installmentAtRate(normalLoanRate))}.`,
     ]);
   else if (p.loan) {
+    const discount = p.legacyLoan || p.emergencyLoan ? 0 : earlyInstallmentDiscount;
+    const fee = p.loanLateFee || 0;
     if (!p.prepaidInstallment)
       list.push([
         "prepay",
-        -payment(p) - (p.loanLateFee || 0),
+        -payment(p) - fee + discount,
         "Sonraki taksiti erken öde",
-        "Normal taksit tutarı ve varsa gecikme bedeli ödenir. Bir sonraki sıranda bu taksit tekrar kesilmez.",
+        (discount ? `${money(discount)} erken ödeme indirimi. ` : "") +
+          "Varsa gecikme bedeli eklenir. Bir sonraki sıranda bu taksit tekrar kesilmez.",
       ]);
+    const payoffDiscount = Math.min(100, discount * p.periods);
     list.push([
       "pay",
-      -p.loan - (p.loanLateFee || 0),
+      -p.loan - fee + payoffDiscount,
       "Krediyi kapat",
-      p.periods + " taksit kaldı · Normal taksit " + money(payment(p)),
+      p.periods + " taksit kaldı" + (payoffDiscount ? ` · ${money(payoffDiscount)} erken kapama indirimi` : ""),
     ]);
   }
   for (const i of owned(s.id)) {
@@ -255,8 +264,8 @@ function bank() {
       "</b></div><div>Toplam borç<b>" +
       money(debt(s.id)) +
       "</b></div></div><p>" +
-      (me().legacyLoan && me().loan
-        ? "Eski kredin 360 ₺ tutarında sabit taksitlerle ödenir."
+      (me().loan && (me().legacyLoan || me().emergencyLoan)
+        ? `Vadendeki taksit ${money(payment(me()))}.`
         : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       (loanBlock(me()) ? `<p>${loanBlock(me())}</p>` : "") +

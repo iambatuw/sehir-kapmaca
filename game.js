@@ -662,7 +662,7 @@ $("#rules").onclick = () =>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte ${money(startPayout)} al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
-<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Bankanın koşullarını sağlıyorsan ${money(loanPrincipal)} kredi alabilirsin. Ödeyemediğin bir kredi taksitini kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
+<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
 <p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Normal taksit 435 ₺. Faiz olayları o turun taksitini değiştirir. Krediyi kapattıktan ${loanCooldown} tur sonra tekrar kredi alabilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
@@ -762,25 +762,34 @@ function requestPayment(payment) {
 }
 function showPayment() {
   const pending = s.pendingPayment;
+  if (pending.help) return showInstallmentHelp(pending);
   const p = me();
+  const shortage = pending.amount - p.cash;
   const saleValue = (i) => (s.liens?.[i] ? 0 : propertyValue(i) / 2);
   const properties = owned(s.id).filter((i) => saleValue(i) > 0);
   const blocked = loanBlock(p);
   const canBorrow = !blocked;
   const canDefer = pending.installment && !p.loanDeferred;
+  const canAsk = pending.installment && installmentHelpers(pending).length;
   const canPledge = properties.some(canMortgage);
   const buttons = [["İflas et", () => finishPayment(pending)]];
   if (canBorrow)
     buttons.push([
-      "Kredi al · " + money(loanPrincipal),
+      "Acil kredi al · " + money(shortage),
       () => {
         if (loanBlock(p) || s.pendingPayment !== pending) return;
-        takeLoan();
-        log("ödeme için kredi aldı.", s.id, loanPrincipal);
+        takeLoan(shortage, true);
+        log("ödeme açığı kadar acil kredi aldı.", s.id, shortage);
         requestPayment(pending);
       },
       !properties.length,
     ]);
+  if (canAsk)
+    buttons.push(["Arkadaşından yardım iste", () => {
+      if (s.pendingPayment !== pending) return;
+      pending.help = {};
+      showPayment();
+    }]);
   if (canDefer)
     buttons.push([
       "Taksiti ertele",
@@ -835,7 +844,7 @@ function showPayment() {
           '</select></label><p>Satışta arsa ve yapıların toplam değerinin yarısını alırsın.</p>'
         : "<p>Satıştan nakit sağlayacak mülkün yok.</p>") +
       (canBorrow
-        ? `<p>${money(loanPrincipal)} kredi alabilirsin. Normal ödeme 5 taksit × ${money(payment(p))}.${p.cash + loanPrincipal < pending.amount ? " Kredi açığın bir bölümünü kapatır." : ""}</p>`
+        ? `<p>Acil kredi açığın kadar verilir. En fazla beş taksitte toplam ${money(emergencyRepayment(shortage))} geri ödersin. Toplam faiz %125, geri ödeme tam liraya yuvarlanır.</p>`
         : `<p>${blocked}</p>`) +
       (canDefer ? `<p>Kredi başına bir kez erteleyebilirsin. Sonraki sırandaki taksite ${money(lateFee)} gecikme bedeli eklenir.</p>` : "") +
       (canPledge ? "<p>Boş arsayı ipotek ederek arsa bedelinin yarısı kadar nakit alabilirsin.</p>" : "") +
@@ -854,6 +863,65 @@ function showPayment() {
     };
     select.onchange();
   } else modal.querySelector(".row .gold")?.focus();
+}
+function installmentHelpers(pending) {
+  return s.players.flatMap((p, id) =>
+    id !== s.id && !p.out && p.cash > 0 && !pending.asked?.includes(id) ? [id] : [],
+  );
+}
+function showInstallmentHelp(pending) {
+  const helpers = installmentHelpers(pending);
+  const shortage = pending.amount - me().cash;
+  const back = () => {
+    delete pending.help;
+    showPayment();
+  };
+  const donor = pending.help.donor;
+  if (donor === undefined) {
+    if (!helpers.length) return back();
+    show(
+      "Taksit için yardım iste",
+      `<p>Eksik tutar ${money(shortage)}. Yardımı kabul eden oyuncunun nakdinden, karşılayabildiği kadar düşer.</p>` +
+        '<label>Yardım isteyeceğin oyuncu<select id="installmentHelper"><option value="">Oyuncu seç</option>' +
+        helpers.map((id) => `<option value="${id}">${s.players[id].name}</option>`).join("") +
+        "</select></label>",
+      [["Geri", back], ["İsteği gönder", () => {
+        const choice = $("#installmentHelper").value;
+        const id = Number(choice);
+        if (!choice || !helpers.includes(id) || s.pendingPayment !== pending) return;
+        pending.help.donor = id;
+        showPayment();
+      }, true]],
+      "",
+      true,
+    );
+    const select = $("#installmentHelper");
+    const sendRequest = modal.querySelector(".gold");
+    select.onchange = () => { sendRequest.disabled = !select.value; };
+    select.onchange();
+    return;
+  }
+  if (!helpers.includes(donor)) return back();
+  const friend = s.players[donor];
+  const amount = Math.min(shortage, friend.cash);
+  function respond(accept) {
+    if (s.pendingPayment !== pending || pending.help?.donor !== donor) return;
+    (pending.asked ??= []).push(donor);
+    delete pending.help;
+    if (!accept) return showPayment();
+    friend.cash -= amount;
+    me().cash += amount;
+    log(`${friend.name}, ${me().name} adlı oyuncunun taksitine ${money(amount)} katkıda bulundu.`, donor);
+    requestPayment(pending);
+  }
+  show(
+    "Taksit yardımı",
+    identity(donor) + `<p>${me().name}, kredi taksiti için ${money(shortage)} yardım istedi. Kabul edersen ${money(amount)} senin nakdinden ödenir.</p>`,
+    [["Reddet", () => respond(false)], [money(amount) + " gönder", () => respond(true), true]],
+    "",
+    true,
+  );
+  modal.dataset.actor = donor;
 }
 function finishPayment({ amount, to = -1, message, installment, property }) {
   const p = me();
