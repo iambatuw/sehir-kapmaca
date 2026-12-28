@@ -398,7 +398,8 @@ function lockBoard() {
   const blocked = !yours || room.waiting || room.missing?.length || busy;
   $("#bank").disabled = !!blocked || s.phase === "over" || me().out;
   $("#roll").disabled = !!blocked && s.phase !== "over";
-  for (const b of document.querySelectorAll("#trade,#build,#pact,#break"))
+  $("#build").disabled = !!blocked || !canBuildHere();
+  for (const b of document.querySelectorAll("#trade,#pact,#break"))
     b.disabled = !!blocked || s.phase === "over" || me().out;
   $(".person:nth-child(" + (room.seat + 1) + ")")?.classList.add("self");
   if (s.phase !== "over" && !s.auction)
@@ -497,6 +498,7 @@ function collectStep(button) {
 }
 function applyStep(step) {
   if (moves.includes(step.op) && !modal.open) {
+    if (step.op === "build" && !canBuildHere()) return false;
     $("#" + step.op).onclick();
     return true;
   }

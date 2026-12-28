@@ -227,18 +227,28 @@ function showEvent() {
     lastEvent = s.round + s.event;
   }
 }
-function build(city) {
-  const list = owned(s.id).filter(
-    (i) => !tiles[i].resort && !s.liens?.[i] && structures(i).length < 3,
+function canBuildHere(i = me().pos) {
+  return (
+    (s.phase === "roll" || s.phase === "end") &&
+    !me().out &&
+    i === me().pos &&
+    s.owner[i] === s.id &&
+    !tiles[i].type &&
+    !tiles[i].resort &&
+    !s.liens?.[i] &&
+    structures(i).length < 3
   );
-  if (!list.length)
+}
+function build(i = me().pos) {
+  if (!canBuildHere(i))
     return info(
       "Yapı kur",
-      "İnşaat için ipoteksiz bir mülk ve boş yapı yeri gerekiyor. Her mülke en fazla üç yapı kurabilirsin.",
+      "İnşaat için üzerinde durduğun mülk sana ait, ipoteksiz ve üçten az yapılı olmalı. Tatil bölgelerinde inşaat yapılamaz.",
     );
+  const actor = s.id;
   show(
     "İnşa et",
-    `<label>Mülk<select id="plot">${list.map((i) => `<option value="${i}" ${i === city ? "selected" : ""}>${tiles[i].name} · ${structures(i).length}/3</option>`).join("")}</select></label>
+    `<p><b>${tiles[i].name}</b> · ${structures(i).length}/3 yapı</p>
  <div id="tip"></div><p id="existing"></p><div id="catalog"></div><p id="preview"></p>`,
     [
       ["Vazgeç", close],
@@ -247,9 +257,7 @@ function build(city) {
   );
   modal.classList.add("builder");
   let selected;
-  const plot = () => +$("#plot").value;
   function refresh() {
-    const i = plot();
     if (!selected || cost(selected, i) > me().cash)
       selected = Object.keys(projects).find((k) => cost(k, i) <= me().cash);
     $("#tip").innerHTML = specialty(i);
@@ -280,14 +288,7 @@ function build(city) {
       : "Konut için " + money(cost("home", i) - me().cash) + " daha gerekiyor.";
   }
   function purchase() {
-    const i = plot();
-    if (
-      !selected ||
-      s.owner[i] !== s.id ||
-      s.liens?.[i] ||
-      structures(i).length >= 3
-    )
-      return;
+    if (!selected || s.id !== actor || !canBuildHere(i)) return;
     const amount = cost(selected, i);
     if (amount > me().cash) return refresh();
     s.investments ??= {};
@@ -305,7 +306,6 @@ function build(city) {
       { transform: "none" },
     ]);
   }
-  $("#plot").onchange = refresh;
   refresh();
 }
 function pact() {

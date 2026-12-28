@@ -1,9 +1,12 @@
 const $ = (s) => document.querySelector(s),
   modal = $("dialog");
 const money = (n) => n.toLocaleString("tr-TR") + " ₺";
+const startPayout = 2000;
+const giftRentPercent = 5;
 const labels = {
   start: "Başlangıç",
   chance: "Şans",
+  gift: "Ödül Kutusu",
   travel: "Serbest rota",
   tax: "Vergi",
   jail: "Hapis",
@@ -28,10 +31,10 @@ let local = region === "tekirdag";
 document.body.classList.toggle("coast", local);
 const mapNames = (local) =>
   local
-    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax chance Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa travel Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ Çamlıkoy Dallas Eriklice Hoşköy".split(
+    ? "start Hayrabolu Malkara chance Muratlı Saray Kastro Ergene jail Kapaklı Veliköy chance Çerkezköy tax gift Şarköy Mürefte Uçmakdere chance Kumbağ Barbaros Süleymanpaşa travel Marmaraereğlisi Yeniçiftlik chance Çorlu Tekirdağ Çamlıkoy Dallas Eriklice Hoşköy".split(
         " ",
       )
-    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax chance Mersin Adana Antalya chance Konya Kayseri Ankara travel İzmir Muğla chance İstanbul Çanakkale Bodrum Çeşme Kaş Fethiye".split(
+    : "start Edirne Bursa chance İzmit Samsun Trabzon Ordu jail Van Kars chance Erzurum tax gift Mersin Adana Antalya chance Konya Kayseri Ankara travel İzmir Muğla chance İstanbul Çanakkale Bodrum Çeşme Kaş Fethiye".split(
         " ",
       );
 const names = mapNames(local);
@@ -175,6 +178,7 @@ function fresh(limit = 0, custom = []) {
         cash: 5000,
         pos: 0,
         rights: 0,
+        jailAttempts: 0,
         out: false,
       })),
     log: [
@@ -234,7 +238,9 @@ const worth = (id) =>
   owned(id).reduce((v, i) => v + propertyValue(i), 0);
 function rent(i, extra) {
   if (s.liens?.[i]) return 0;
-  if (tiles[i].resort) return s.event === "vacation" ? 300 : 150;
+  const bonus = 1 + (s.rentBonuses?.[i] || 0) / 100;
+  if (tiles[i].resort)
+    return Math.round((s.event === "vacation" ? 300 : 150) * bonus);
   const group = tiles[i].group;
   const set = ownsGroup(s.owner[i], group);
   const base =
@@ -243,6 +249,7 @@ function rent(i, extra) {
     (extra ? localRent(i, extra) : 0);
   return Math.round(
     base *
+      bonus *
       (set && s.owner[i] >= 0 ? 2 : 1) *
       (s.event === "crisis" ? 0.5 : s.event === "rush" ? 1.25 : 1),
   );
@@ -313,6 +320,7 @@ function propertySheet(i, compact = false) {
  <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
  <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>${t.resort ? "Tür" : "Yapılar · " + structures(i).length + "/3"}<b>${t.resort ? "Tatil bölgesi" : summary(i)}</b></div></div>
  ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
+ ${s.rentBonuses?.[i] ? "<p>Ödül Kutusu kira bonusu +%" + s.rentBonuses[i] + "</p>" : ""}
  ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
 `;
   return (
@@ -332,6 +340,7 @@ function trackPlayer(i, on) {
 }
 function board(changed) {
   document.querySelectorAll(".tile").forEach((b, i) => {
+    b.classList.toggle("auction-lot", s.auction?.i === i);
     if (changed && !changed.includes(i)) return;
     const t = tiles[i],
       id = s.owner[i],
@@ -427,8 +436,10 @@ function render() {
         "Teklif sırası · " +
         s.players[s.auction.turn].name;
   $("#roll").textContent =
-    { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
-    "Devam et";
+    s.phase === "roll" && me().jailAttempts > 0
+      ? `Çift dene (${3 - me().jailAttempts}/2)`
+      : { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar" }[s.phase] ||
+        "Devam et";
   announceMove();
   $("#pact").innerHTML =
     pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
@@ -438,7 +449,8 @@ function render() {
   $("#actions").hidden = s.phase === "over";
   $("#break").innerHTML =
     line("break") + "Yıkım" + (me().rights ? " (" + me().rights + ")" : "");
-  for (const b of document.querySelectorAll("#trade,#build,#pact,#break"))
+  $("#build").disabled = !canBuildHere();
+  for (const b of document.querySelectorAll("#trade,#pact,#break"))
     b.disabled = s.phase === "over" || me().out;
 }
 function close() {
@@ -499,18 +511,18 @@ function profile(i) {
   );
 }
 const special = {
-  start: "Başlangıçtan geçince 1.500 ₺ alırsın.",
+  start: "Başlangıçtan geçince " + money(startPayout) + " alırsın.",
   chance:
     "Boş mülk varsa %25 ihtimalle otomatik ihale başlar. Diğer durumlarda bir Şans kartı çekersin.",
+  gift: "Sahip olduğun mülklerin kira bonusuna " + giftRentPercent + " yüzde puan ekler.",
   travel:
     "Başka bir kare seç ve doğrudan oraya git. Başlangıç parası verilmez.",
   tax: "Bankaya 500 ₺ ödersin.",
 
-  jail: "Çıkmak için 400 ₺ ödersin.",
+  jail: "Hapse girince ücret ödemezsin. Sonraki iki sıranda çift atmayı dene. Çift atarsan zarların toplamı kadar ilerlersin. İki denemede de çift atamazsan bir sonraki sıranda normal oynarsın.",
 };
 function detail(i) {
-  const t = tiles[i],
-    o = s.owner[i];
+  const t = tiles[i];
   if (t.type)
     return show(
       t.name,
@@ -519,14 +531,7 @@ function detail(i) {
       t.type,
     );
   const buttons = [["Kapat", close]];
-  if (
-    !room.playing &&
-    !t.resort &&
-    o === s.id &&
-    !s.liens?.[i] &&
-    s.phase !== "over" &&
-    structures(i).length < 3
-  )
+  if (!room.playing && canBuildHere(i))
     buttons.push(["İnşa et", () => build(i), true]);
   show(t.name, propertySheet(i), buttons);
   modal.classList.add("sheet");
@@ -647,9 +652,11 @@ $("#sound").onclick = () => {
 $("#rules").onclick = () =>
   show(
     "Nasıl oynanır?",
-    `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira, vergi ve hapis ücreti otomatik ödenir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte 1.500 ₺ al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
-<p><b>2. Mülklerini geliştir.</b> Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
+    `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira ve vergi otomatik ödenir.</p>
+<p><b>Hapis.</b> ${special.jail}</p>
+<p><b>Ödül Kutusu.</b> ${special.gift} Bonus mülkle birlikte devredilir.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte ${money(startPayout)} al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
+<p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına üç yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. İkinci yapı 350 ₺, üçüncü yapı 700 ₺ ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Sırayı bitir.</b> Borcunu ödeyemezsen banka en ucuz şehrinden başlayarak mülklerini bina dahil yarı değerine alır. Parası yetmeyen elenir.</p>
 <p><b>6. Banka ve görevler.</b> 1.500 ₺ kredi alırsan sonraki beş sıranın başında taksitler otomatik ödenir. Normal taksit 435 ₺. Faiz artışı ve indirimi sadece o turun taksitini değiştirir. Nakit yetmezse banka mülklerini satar. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
@@ -745,6 +752,7 @@ function charge(amount, to = -1) {
     s.owner[i] = -1;
     s.buildings[i] = [];
     if (s.investments) delete s.investments[i];
+    if (s.rentBonuses) delete s.rentBonuses[i];
     log("bankaya sattı · " + tiles[i].name, s.id, proceeds);
   }
   const paid = Math.min(amount, p.cash);
@@ -875,6 +883,38 @@ function resolve() {
     return;
   }
   if (!t.type && o === s.id) return end("kendi mülküne geldi · " + t.name);
+  if (t.type === "jail") {
+    return done(t.name, special.jail, () => {
+      p.jailAttempts = 2;
+      end("hapse girdi.");
+    });
+  }
+  if (t.type === "gift") {
+    const properties = owned(s.id);
+    if (!properties.length)
+      return done(t.name, "Kirasını artırabileceğin bir mülkün yok.", () =>
+        end("ödül kutusuna geldi, mülkü yok."),
+      );
+    return show(
+      t.name,
+      `<p>${properties.length} mülkünün kira bonusuna ${giftRentPercent} yüzde puan ekleyebilirsin.</p>`,
+      [
+        [
+          "Kiraları artır",
+          () => {
+            s.rentBonuses ??= {};
+            for (const property of properties)
+              s.rentBonuses[property] =
+                (s.rentBonuses[property] || 0) + giftRentPercent;
+            end("ödül kutusundan kira bonusu kazandı · +%" + giftRentPercent);
+          },
+          true,
+        ],
+      ],
+      "gift",
+      true,
+    );
+  }
   if (t.type === "chance") {
     if (s.lot != null && s.owner[s.lot] === -1) return auction(s.lot);
     const [title, text, cash, rights = 0] = cards[s.card];
@@ -893,13 +933,9 @@ function resolve() {
     return done(t.name, "Bu mülk ipotekli. Kira ödemiyorsun.", () =>
       end(t.name + " ipotekli."),
     );
-  if (o >= 0 || ["tax", "jail"].includes(t.type)) {
+  if (o >= 0 || t.type === "tax") {
     const cost =
-      o >= 0
-        ? Math.round(rent(i) / (allied(s.id, o) ? 2 : 1))
-        : t.type === "tax"
-          ? 500
-          : 400;
+      o >= 0 ? Math.round(rent(i) / (allied(s.id, o) ? 2 : 1)) : 500;
     const reason =
       o >= 0
         ? s.players[o].name +
@@ -962,7 +998,11 @@ async function roll() {
   await wait(300 / factor());
   scene.innerHTML = "";
   const p = me(),
-    steps = s.dice[0] + s.dice[1];
+    inJail = p.jailAttempts > 0,
+    doubles = s.dice[0] === s.dice[1],
+    staysInJail = inJail && !doubles,
+    steps = staysInJail ? 0 : s.dice[0] + s.dice[1];
+  if (inJail) p.jailAttempts = doubles ? 0 : p.jailAttempts - 1;
   for (let k = 0; k < steps; k++) {
     const marker = () =>
       document.querySelectorAll(".tile")[p.pos].querySelectorAll(".pins svg")[
@@ -974,8 +1014,8 @@ async function roll() {
     const prev = p.pos;
     p.pos = route[(route.indexOf(p.pos) + 1) % route.length];
     if (!p.pos) {
-      p.cash += 1500;
-      log("başlangıçtan geçti.", s.id, 1500);
+      p.cash += startPayout;
+      log("başlangıçtan geçti.", s.id, startPayout);
     }
     board([prev, p.pos]);
     const piece = marker(),
@@ -1009,7 +1049,16 @@ async function roll() {
   busy = false;
   $("#roll").disabled = false;
   $("#rules").disabled = false;
-  log("zarda " + steps + " attı · " + tiles[p.pos].name);
+  if (staysInJail)
+    return end(
+      p.jailAttempts
+        ? "çift atamadı. Hapiste bir deneme hakkı kaldı."
+        : "çift atamadı. Bir sonraki sırasında serbest.",
+    );
+  log(
+    (inJail ? "çift atıp hapisten çıktı · " : "zarda " + steps + " attı · ") +
+      tiles[p.pos].name,
+  );
   land();
 }
 function land() {

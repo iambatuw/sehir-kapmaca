@@ -18,6 +18,8 @@ Her kenarda bir pembe, palmiyeli tatil bölgesi bulunur. Dört bölgeyi aynı an
 
 Serbest rota karesinden başka bir kareye geçebilir veya yerinizde kalabilirsiniz. Varılan karenin normal işlemi uygulanır. Bu geçişte başlangıç parası ödenmez.
 
+Sağ üst köşedeki **Ödül Kutusu**, o anda sahip olduğunuz her mülkün kira bonusuna 5 yüzde puan ekler. Bonus birikir ve mülkle birlikte devredilir.
+
 ## Çevrimiçi oda
 
 1. **Oda kur** seçeneğinden adınızı, haritayı, kişi sınırını ve tur sayısını seçin.
@@ -47,7 +49,9 @@ Boş mülke geldiğinizde satın alabilir veya pas geçebilirsiniz. İhaleyi yal
 
 Üst menüden Tekirdağ veya İstanbul seçin. Tekirdağ tahtasında 11 ilçe ve çevredeki duraklar, İstanbul tahtasında önceki Türkiye şehirleri yer alır. İki kayıt birbirinden bağımsızdır. Yeni oyun yalnızca açık haritanın kaydını sıfırlar.
 
-Saat düğmesi otomatik, 1×, 2× ve 4× arasında geçiş yapar. Otomatik modda 5. turda hız ikiye, 10. turda üçe çıkar. Hızlı modda nakit yeterliyse kira, vergi ve hapis ücreti doğrudan ödenir.
+Saat düğmesi otomatik, 1×, 2× ve 4× arasında geçiş yapar. Otomatik modda 5. turda hız ikiye, 10. turda üçe çıkar. Hızlı modda nakit yeterliyse kira ve vergi doğrudan ödenir.
+
+Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmayı deneyebilirsiniz. Çift atarsanız zarların toplamı kadar ilerlersiniz. İki denemede de çift atamazsanız bir sonraki sıranızda normal oynarsınız.
 
 ## Yatırımlar ve ittifaklar
 
@@ -73,13 +77,13 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 
 - Tilki, kedi, kurbağa, baykuş, arı ve tavşan farklı oyuncuları temsil eder. Oyuncu listesindeki bir ismin üzerine gelerek konumunu bulun. Renk şeridindeki numara mülkün sahibini gösterir. Kareye tıklayarak oradaki oyuncuları ve aynı renk grubunun sahiplerini görebilirsiniz.
 
-- Boş mülkü **İhale** ile açık artırmaya çıkarın. En az 100 ₺ artırın veya çekilin. Son teklifi veren kazanır.
+- **İhale** açıldığında satıştaki mülkün karesi parlar. En az 100 ₺ artırın veya çekilin. En yüksek geçerli teklif kazanır.
 - Pazarlık masasında iki tarafın vereceği mülkleri işaretleyin. Fiyat farkını ödeyen tarafa para ekleyin. Karşı taraf teklifi kabul edebilir, reddedebilir veya değiştirerek geri gönderebilir.
 
-- Her oyuncu 5.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın.
+- Her oyuncu 5.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Başlangıçtan her geçişte 2.000 ₺ alın.
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
-- **İnşa et** ile bir şehre en fazla üç bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
+- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla üç bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
 - **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.
