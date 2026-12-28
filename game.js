@@ -1,7 +1,8 @@
 const $ = (s) => document.querySelector(s),
   modal = $("dialog");
 const money = (n) => n.toLocaleString("tr-TR") + " ₺";
-const startPayout = 2000;
+const startPayout = 1000;
+const reducedStartPayout = 500;
 const giftRentPercent = 5;
 const labels = {
   start: "Başlangıç",
@@ -517,7 +518,7 @@ function profile(i) {
   );
 }
 const special = {
-  start: "Başlangıçtan geçince " + money(startPayout) + " alırsın.",
+  start: `Zarla Başlangıç’a geldiğinde veya üzerinden geçtiğinde çoğu zaman ${money(startPayout)}, bazen ${money(reducedStartPayout)} alırsın.`,
   chance:
     "Boş mülk varsa %25 ihtimalle otomatik ihale başlar. Diğer durumlarda bir Şans kartı çekersin.",
   gift: "Sahip olduğun mülklerin kira bonusuna " + giftRentPercent + " yüzde puan ekler.",
@@ -661,7 +662,7 @@ $("#rules").onclick = () =>
     `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira ve vergi otomatik ödenir.</p>
 <p><b>Hapis.</b> ${special.jail}</p>
 <p><b>Ödül Kutusu.</b> ${special.gift} Bonus mülkle birlikte devredilir.</p>
-<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte ${money(startPayout)} al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
+<p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. ${special.start} Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. İttifak kira indirimini ${money(allianceRentLimit)} ile sınırlar. İki güçlü oyuncu ittifak kuramaz ve mevcut ittifakta ikisi de güçlenirse avantajlar askıya alınır. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
@@ -1166,8 +1167,9 @@ function resolve() {
       pay,
     );
   }
-  done(t.name, "Başlangıç karesindesin.", () =>
-    end("başlangıç karesine geldi."),
+  const payout = s.startReward;
+  done(t.name, payout ? `Başlangıç ödülü olarak ${money(payout)} aldın.` : "Başlangıç karesindesin.", () =>
+    end(payout ? "Başlangıç ödülünü aldı." : "başlangıç karesine geldi.", s.id, payout),
   );
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1195,6 +1197,7 @@ async function roll() {
     doubles = s.dice[0] === s.dice[1],
     staysInJail = inJail && !doubles,
     steps = staysInJail ? 0 : s.dice[0] + s.dice[1];
+  let payout = 0;
   if (inJail) p.jailAttempts = doubles ? 0 : p.jailAttempts - 1;
   for (let k = 0; k < steps; k++) {
     const marker = () =>
@@ -1207,8 +1210,8 @@ async function roll() {
     const prev = p.pos;
     p.pos = route[(route.indexOf(p.pos) + 1) % route.length];
     if (!p.pos) {
-      p.cash += startPayout;
-      log("başlangıçtan geçti.", s.id, startPayout);
+      payout = random(4) === 0 ? reducedStartPayout : startPayout;
+      p.cash += payout;
       settleGoals();
     }
     board([prev, p.pos]);
@@ -1251,13 +1254,17 @@ async function roll() {
     );
   log(
     (inJail ? "çift atıp hapisten çıktı · " : "zarda " + steps + " attı · ") +
-      tiles[p.pos].name,
+      tiles[p.pos].name + (payout ? " · Başlangıç ödülü" : ""),
+    s.id,
+    payout,
   );
-  land();
+  land(payout);
 }
-function land() {
+function land(payout = 0) {
   const p = me();
   s.phase = "land";
+  if (p.pos === 0 && payout) s.startReward = payout;
+  else delete s.startReward;
   if (tiles[p.pos].type === "chance") {
     const balance = chanceBalance();
     s.card = drawChanceCard(balance);

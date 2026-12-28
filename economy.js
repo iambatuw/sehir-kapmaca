@@ -399,7 +399,7 @@ function discoverResource() {
 function beginRound() {
   const choices = roundEventChoices();
   const rare = s.round > 1 ? random(100) : -1;
-  s.collapse = rare === 0 ? rollBuildingCollapse() : undefined;
+  s.collapse = rare === 0 && s.event !== "buildingCollapse" ? rollBuildingCollapse() : undefined;
   s.discovery = rare === 1 ? discoverResource() : undefined;
   s.event = s.collapse ? "buildingCollapse" :
     s.discovery ? "resourceDiscovery" : choices[random(choices.length)];
