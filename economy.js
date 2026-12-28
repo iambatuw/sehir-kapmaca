@@ -354,7 +354,8 @@ function cost(k, i) {
     location +
     stage -
     (k === "firm" && s.event === "grant" ? 150 : 0) -
-    (k === "clinic" && s.event === "healthDrive" ? 250 : 0)
+    (k === "clinic" && s.event === "healthDrive" ? 250 : 0) -
+    (me().giftBuildVoucher ? giftBuildingDiscount : 0)
   );
 }
 function roundEventChoices() {
@@ -580,6 +581,7 @@ function build(i = me().pos) {
     "İnşa et",
     `<p><b>${tiles[i].name}</b> · ${structures(i).length}/${buildingLimit} yapı</p>
  <p>${diversityProgress(actor)}</p>
+ ${me().giftBuildVoucher ? `<p>Ödül Kutusu indirimi · ${money(giftBuildingDiscount)}</p>` : ""}
  <div id="tip"></div><p id="existing"></p><div id="catalog"></div><p id="preview"></p>`,
     [
       ["Vazgeç", close],
@@ -629,6 +631,7 @@ function build(i = me().pos) {
     s.investments ??= {};
     s.investments[i] = [...buildingValues(i), amount];
     structures(i).push(selected);
+    delete me().giftBuildVoucher;
     me().builtRound = s.round;
     me().cash -= amount;
     endAction(

@@ -6,6 +6,8 @@ const reducedStartPayout = 500;
 const startingCash = 3000;
 const bailCost = 3000;
 const giftRentPercent = 5;
+const giftBuildingDiscount = 200;
+const giftCashRewards = { pocketCash: 250, cashBonus: 450 };
 const labels = {
   start: "Başlangıç",
   chance: "Şans",
@@ -528,7 +530,7 @@ const special = {
   start: `Zarla Başlangıç’a geldiğinde veya üzerinden geçtiğinde çoğu zaman ${money(startPayout)}, bazen ${money(reducedStartPayout)} alırsın.`,
   chance:
     "Boş mülk varsa %25 ihtimalle otomatik ihale başlar. Diğer durumlarda bir Şans kartı çekersin.",
-  gift: "Sahip olduğun mülklerin kira bonusuna " + giftRentPercent + " yüzde puan ekler.",
+  gift: `Kutudan nakit, ${money(giftBuildingDiscount)} inşaat indirimi veya kira bonusu çıkabilir.`,
   travel:
     "Başka bir kare seç ve doğrudan oraya git. Başlangıç parası verilmez.",
   tax: "Bankaya 500 ₺ ödersin.",
@@ -668,7 +670,7 @@ $("#rules").onclick = () =>
     "Nasıl oynanır?",
     `<p><b>Üç renk grubunu veya dört tatil bölgesini tamamla.</b> Her kenarda bir palmiyeli tatil bölgesi var. Dördünü de alan oyuncu kazanır. Serbest rota karesinden istediğin başka bir kareye geçebilirsin. Bu yolculukta maaş ödenmez. Bir rengin bütün mülklerini aldığında o grup tamamlanır ve kirası ikiye katlanır. Üç farklı grubu aynı anda elinde tutarsan anında kazanırsın. Eksik mülkleri görmek için oyuncu adına tıkla. İpotekli mülkler de sana aittir. İttifaklar mülkleri birleştirmez.</p><p>Lobide haritayı, oyuncu sayısını ve süreyi seç. Oda kur ile 2–6 kişilik oda açabilir, Odaya katıl ile arkadaşının kodunu girebilirsin. Şans karesinde %25 olasılıkla banka rastgele bir boş mülkü otomatik olarak ihaleye çıkarır. Her oyuncu teklif verebilir veya çekilebilir. Ayarlardan isimleri değiştir. Herkes oynadığında bir tur tamamlanır. İstanbul ve Tekirdağ ayrı kaydedilir. Otomatik hız 5. turda 2×, 10. turda 3× olur. Saat düğmesiyle hızı değiştirebilirsin. Hızlı oyunda nakit yeterliyse kira ve vergi otomatik ödenir.</p>
 <p><b>Hapis.</b> ${special.jail}</p>
-<p><b>Ödül Kutusu.</b> ${special.gift} Bonus mülkle birlikte devredilir.</p>
+<p><b>Ödül Kutusu.</b> ${special.gift} Kira bonusu mülkle birlikte devredilir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. ${special.start} Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Her sırasında üzerinde durduğun ve sana ait olan mülkte bir yapı kurabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
@@ -1106,6 +1108,43 @@ function end(msg, id = s.id, amount = null, related = -1) {
     return results();
   render();
 }
+function drawGift() {
+  const choices = Object.keys(giftCashRewards);
+  if (!me().giftBuildVoucher) choices.push("buildingCoupon");
+  if (owned(s.id).length) choices.push("rentBonus");
+  const eligible = choices.filter((kind) => kind !== me().lastGift);
+  return eligible[random(eligible.length)];
+}
+function openGift() {
+  const p = me();
+  const properties = owned(s.id);
+  const reward = s.pendingGift ?? (properties.length ? "rentBonus" : "pocketCash");
+  const cash = giftCashRewards[reward];
+  const text = cash
+    ? `Kutudan ${money(cash)} nakit çıktı.`
+    : reward === "buildingCoupon"
+      ? `Sonraki inşaatında ${money(giftBuildingDiscount)} indirim kazandın.`
+      : `${properties.length} mülkünün kira bonusuna ${giftRentPercent} yüzde puan eklenir.`;
+  show(
+    "Ödül Kutusu",
+    `<p>${text}</p>`,
+    [["Ödülü al", () => {
+      if (s.phase !== "land") return;
+      delete s.pendingGift;
+      p.lastGift = reward;
+      if (cash) p.cash += cash;
+      else if (reward === "buildingCoupon") p.giftBuildVoucher = true;
+      else {
+        s.rentBonuses ??= {};
+        for (const property of properties)
+          s.rentBonuses[property] = (s.rentBonuses[property] || 0) + giftRentPercent;
+      }
+      end("ödül kutusunu açtı. " + text);
+    }, true]],
+    "gift",
+    true,
+  );
+}
 function resolve() {
   const p = me(),
     i = p.pos,
@@ -1217,32 +1256,7 @@ function resolve() {
       end("hapse girdi.");
     });
   }
-  if (t.type === "gift") {
-    const properties = owned(s.id);
-    if (!properties.length)
-      return done(t.name, "Kirasını artırabileceğin bir mülkün yok.", () =>
-        end("ödül kutusuna geldi, mülkü yok."),
-      );
-    return show(
-      t.name,
-      `<p>${properties.length} mülkünün kira bonusuna ${giftRentPercent} yüzde puan ekleyebilirsin.</p>`,
-      [
-        [
-          "Kiraları artır",
-          () => {
-            s.rentBonuses ??= {};
-            for (const property of properties)
-              s.rentBonuses[property] =
-                (s.rentBonuses[property] || 0) + giftRentPercent;
-            end("ödül kutusundan kira bonusu kazandı · +%" + giftRentPercent);
-          },
-          true,
-        ],
-      ],
-      "gift",
-      true,
-    );
-  }
+  if (t.type === "gift") return openGift();
   if (t.type === "chance") {
     if (s.lot != null && s.owner[s.lot] === -1) return auction(s.lot);
     const [title, text, base, rights = 0] = cards[s.card];
@@ -1377,6 +1391,8 @@ async function roll() {
 function land(payout = 0) {
   const p = me();
   s.phase = "land";
+  if (tiles[p.pos].type === "gift") s.pendingGift = drawGift();
+  else delete s.pendingGift;
   if (p.pos === 0 && payout) s.startReward = payout;
   else delete s.startReward;
   if (tiles[p.pos].type === "chance") {

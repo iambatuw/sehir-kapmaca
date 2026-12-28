@@ -20,7 +20,7 @@ Her kenarda bir pembe, palmiyeli tatil bölgesi bulunur. Dört bölgeyi aynı an
 
 Serbest rota karesinden başka bir kareye geçebilir veya yerinizde kalabilirsiniz. Varılan karenin normal işlemi uygulanır. Bu geçişte başlangıç parası ödenmez.
 
-Sağ üst köşedeki **Ödül Kutusu**, o anda sahip olduğunuz her mülkün kira bonusuna 5 yüzde puan ekler. Bonus birikir ve mülkle birlikte devredilir.
+Sağ üst köşedeki **Ödül Kutusu** 250 ₺ veya 450 ₺ nakit, sonraki inşaatta 200 ₺ indirim ya da sahip olduğunuz her mülk için 5 yüzde puan kira bonusu verebilir. Kira bonusu birikir ve mülkle birlikte devredilir. Aynı oyuncuya art arda aynı ödül çıkmaz.
 
 ## Çevrimiçi oda
 
