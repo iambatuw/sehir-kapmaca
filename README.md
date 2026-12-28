@@ -65,7 +65,7 @@ Gece gaspı, zorla içki parası alınması, otobüste cüzdan kaybı, mahalle a
 
 Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ ve rakı parası olayı 100 ₺ kazandırır. Sürpriz ödülü, olay başladığında sırası gelen oyuncu bir kez alır. Olay kartında oyuncunun adı ve tutar, tur dökümünde ise olaydan etkilenen tüm oyuncular görünür.
 
-İlk turdan sonra, oyunda en az bir yapı varsa her turun başında %1 ihtimalle yerel deprem olur. Yapı sahipleri arasından yapılan seçimde net serveti en yüksek olanların ağırlığı 5, diğerlerinin 4’tür. Oyuncunun yapılı mülklerinden biri depremin merkezi olur ve yalnızca o mülkteki bir yapı yıkılır. Olay kartında şehir, oyuncu ve yapı adı görünür.
+İlk turdan sonra, oyunda en az bir yapı varsa her turun başında %1 ihtimalle yerel deprem olur. Merkez seçilirken yapılı mülklerin ağırlığı 100’den başlar. İkinci ve üçüncü yapı 15’er puan, 2.000 ₺ üzerindeki mülk değeri ise her 100 ₺ için bir puan ekler. Değer etkisi 30 puanla sınırlıdır. Örneğin 5.000 ₺ değerinde üç yapılı bir mülkün ağırlığı 160 olur. Bina sahipleri arasında net serveti en yüksek olanların mülklerine ayrıca %25 ağırlık eklenir. Yalnızca merkezdeki rastgele bir yapı yıkılır. Olay kartında şehir, oyuncu ve yapı adı görünür.
 
 Şans kartlarının para ödülleri eski tutarın %30–50’si arasında rastgele seçilir. Örneğin düğün kartı 600–1.000 ₺ verir. Bir kayıp kartının taban ödemesi en fazla 1.100 ₺’dir. Nakit yetmezse ödeme ekranı açığı ve kapatma seçeneklerini gösterir.
 

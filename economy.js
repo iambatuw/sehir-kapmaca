@@ -364,19 +364,26 @@ function roundEventChoices() {
     Array(event === "rates" ? 6 : ["relief", "rateSpike", "rakiMoney"].includes(event) ? 1 : 2).fill(event),
   );
 }
+function epicenterWeight(i) {
+  const density = 15 * Math.min(2, structures(i).length - 1);
+  const value = Math.min(30, Math.floor(Math.max(0, propertyValue(i) - 2000) / 100));
+  return 100 + density + value;
+}
 function rollBuildingCollapse() {
-  const eligible = s.players.flatMap((p, id) => {
-    if (p.out) return [];
-    const cities = owned(id).filter((i) => structures(i).length > 0);
-    return cities.length ? [{ id, cities, wealth: worth(id) }] : [];
+  const cities = s.owner.flatMap((id, i) =>
+    id >= 0 && !s.players[id].out && structures(i).length ? [{ id, i }] : [],
+  );
+  if (!cities.length) return;
+  const wealth = s.players.map((_, id) => worth(id));
+  const richest = Math.max(...cities.map(({ id }) => wealth[id]));
+  let total = 0;
+  const thresholds = cities.map(({ id, i }) => {
+    total += epicenterWeight(i) * (wealth[id] === richest ? 5 : 4);
+    return total;
   });
-  if (!eligible.length) return;
-  const richest = Math.max(...eligible.map(({ wealth }) => wealth));
-  const tickets = eligible.flatMap((entry) => Array(entry.wealth === richest ? 5 : 4).fill(entry));
-  const { id, cities } = tickets[random(tickets.length)];
-  const i = cities[random(cities.length)];
-  const index = random(structures(i).length);
-  return { id, i, kind: removeBuilding(i, index) };
+  const draw = random(total);
+  const { id, i } = cities[thresholds.findIndex((limit) => draw < limit)];
+  return { id, i, kind: removeBuilding(i, random(structures(i).length)) };
 }
 function discoverResource() {
   const cities = s.owner.flatMap((id, i) =>
