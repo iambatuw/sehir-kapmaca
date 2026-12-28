@@ -1549,11 +1549,18 @@ dialog [inert] button {
   margin: 0;
   min-width: 0;
   flex: 1;
+  appearance: textfield;
 }
-.dark #bidForm button[aria-pressed="true"],
-dialog .bidForm button[aria-pressed="true"] {
-  background: #ffdc79;
-  color: #192644;
+.bidForm input::-webkit-inner-spin-button,
+.bidForm input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+#rentReceipt {
+  margin: 6px 0;
+  font-size: 0.9em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .auction label {
   font-size: 14px;

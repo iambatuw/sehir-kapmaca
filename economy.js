@@ -8,55 +8,55 @@ const projects = {
   },
   firm: {
     name: "Şirket",
-    cost: 800,
-    rent: 200,
+    cost: 950,
+    rent: 260,
     income: 65,
     art: '<path fill="#65d6e5" d="M13 56V14l32-8v50Z"/><path fill="#6995e9" d="M45 56V22h11v34Z"/><path d="M21 22h4m8 0h4M21 32h4m8 0h4M21 42h4m8 0h4M6 56h54"/>',
   },
   factory: {
     name: "Fabrika",
-    cost: 1100,
-    rent: 150,
+    cost: 1250,
+    rent: 230,
     income: 130,
     art: '<path fill="#fa8c5e" d="M42 42V6h10l3 36Z"/><path fill="#ffcb55" d="M5 56V30l18-11v12l16-12v12h20v25Z"/><path d="M13 40h5m8 0h5m8 16V41h11v15"/>',
   },
   mall: {
     name: "AVM",
-    cost: 1400,
-    rent: 520,
+    cost: 1600,
+    rent: 600,
     income: 50,
     art: '<path fill="#7eddd5" d="M9 26h46v30H9Z"/><path fill="#ff7086" d="M12 9h40l8 17q-6 10-14 1-7 9-14 0-7 9-14 0-7 9-14-1Z"/><path fill="#fff1bc" d="M24 56V37h16v19Z"/><path d="M18 26l4-16m10 16V10m14 16-4-16"/>',
   },
   hotel: {
     name: "Otel",
-    cost: 1750,
-    rent: 850,
+    cost: 1950,
+    rent: 900,
     income: 0,
     art: '<path fill="#f9abbe" d="M12 56V15h40v41Z"/><path fill="#fee089" d="M7 15h50V6H7Z"/><path d="M21 23h3m7 0h3m7 0h3M21 32h3m7 0h3m7 0h3"/><path fill="#ffe093" d="M25 56V43h14v13Z"/>',
   },
   cafe: {
     name: "Kafe",
-    cost: 850,
-    rent: 90,
+    cost: 900,
+    rent: 130,
     income: 105,
     art: '<path fill="#f5ba83" d="M10 26h44v29H10z"/><path fill="#fa746a" d="M14 11h36l8 15H6z"/><path d="M20 12l-4 13m16-13v13m12-13 4 13"/><path fill="#fff1c3" d="M16 34h13v9H16zm21 0h11v21H37z"/>',
   },
   clinic: {
     name: "Klinik",
-    cost: 1350,
-    rent: 300,
-    income: 90,
+    cost: 1450,
+    rent: 390,
+    income: 120,
     art: '<rect fill="#c5f3eb" x="9" y="12" width="46" height="44" rx="4"/><path fill="#ff6f7b" d="M29 18h6v7h7v6h-7v7h-6v-7h-7v-6h7z"/><path fill="#62c4c3" d="M24 44h16v12H24z"/><path d="M32 44v12"/>',
   },
   stadium: {
     name: "Stadyum",
-    cost: 1750,
-    rent: 450,
+    cost: 1900,
+    rent: 650,
     income: 110,
     art: '<path fill="#81cafa" d="M7 30v12c0 8 11 15 25 15s25-7 25-15V30"/><ellipse fill="#69d58d" cx="32" cy="30" rx="25" ry="15"/><path fill="#b9f396" d="M19 23h26v14H19z"/><path d="M32 23v14M14 44v6m9-3v7m9-6v8m9-9v7m9-10v6"/>',
   },
 };
-const buildingLimit = 5;
+const buildingLimit = 3;
 const structures = (i) => s.buildings[i];
 // Existing saves use the original per-building values until the next purchase.
 const legacyCosts = {
@@ -65,6 +65,9 @@ const legacyCosts = {
   factory: 900,
   mall: 1050,
   hotel: 1200,
+  cafe: 850,
+  clinic: 1350,
+  stadium: 1750,
 };
 function buildingValues(i) {
   return structures(i).map(
@@ -90,7 +93,7 @@ const pactIcon = () =>
   );
 const normalLoanRate = 9;
 const interestEvents = {
-  rates: { min: 10, max: 18, legacy: 18 },
+  rates: { min: 12, max: 22, legacy: 18 },
   relief: { min: 2, max: 8, legacy: 5 },
 };
 const happenings = {
@@ -196,7 +199,7 @@ const happenings = {
   ],
   healthDrive: [
     "Sağlık kampanyası",
-    "Bu tur kliniklerin kiraya katkısı iki katına çıktı.",
+    "Klinik başına 200 ₺ destek verildi. Bu tur kliniklerin kiraya katkısı iki katına çıktı ve yeni klinik inşaatı 250 ₺ indirimli.",
     "clinic",
   ],
 };
@@ -235,7 +238,8 @@ function income(k) {
     (s.event === "streetFest" && (k === "cafe" || k === "stadium"));
   return (
     projects[k].income * (doubled ? 2 : 1) +
-    (k === "mall" && s.event === "fair" ? 250 : 0)
+    (k === "mall" && s.event === "fair" ? 250 : 0) +
+    (k === "clinic" && s.event === "healthDrive" ? 200 : 0)
   );
 }
 function contribution(k) {
@@ -253,16 +257,23 @@ function cost(k, i) {
     projects[k].cost +
     location +
     stage -
-    (k === "firm" && s.event === "grant" ? 150 : 0)
+    (k === "firm" && s.event === "grant" ? 150 : 0) -
+    (k === "clinic" && s.event === "healthDrive" ? 250 : 0)
+  );
+}
+function roundEventChoices() {
+  const eligible = Object.keys(happenings).filter(
+    (k) =>
+      k !== "legacy" &&
+      (k !== s.event || k === "rates") &&
+      (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
+  );
+  return eligible.flatMap((event) =>
+    Array(event === "rates" ? 6 : event === "relief" ? 1 : 2).fill(event),
   );
 }
 function beginRound() {
-  const choices = Object.keys(happenings).filter(
-    (k) =>
-      k !== "legacy" &&
-      k !== s.event &&
-      (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
-  );
+  const choices = roundEventChoices();
   s.event = choices[random(choices.length)];
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);

@@ -49,7 +49,7 @@ function assignGoals() {
 }
 function debt(id) {
   return (
-    (s.players[id].loan || 0) +
+    (s.players[id].loan || 0) + (s.players[id].loanLateFee || 0) +
     owned(id).reduce((a, i) => a + (s.liens?.[i] || 0), 0)
   );
 }
@@ -117,6 +117,14 @@ function mission() {
 }
 const loanPrincipal = 1500;
 const loanPeriods = 5;
+const loanCooldown = 2;
+const lateFee = 150;
+function loanBlock(p) {
+  if (p.loan) return "Aktif kredin var.";
+  if (s.round < (p.nextLoanRound ?? 0))
+    return `${p.nextLoanRound}. turdan itibaren yeniden kredi alabilirsin.`;
+  return "";
+}
 function installmentAtRate(rate) {
   return loanPrincipal / loanPeriods + (loanPrincipal * rate) / 100;
 }
@@ -128,6 +136,8 @@ function recordInstallment(paid) {
   const p = me();
   p.loan -= payment(p);
   p.periods--;
+  delete p.loanLateFee;
+  if (!p.periods) closeLoan(p);
   p.payment = { round: s.round, paid };
   const row = s.statement?.find((x) => x.id === s.id);
   if (row) {
@@ -135,6 +145,13 @@ function recordInstallment(paid) {
     row.cash -= paid;
   }
   log("kredi taksiti ödedi", s.id, -paid);
+}
+function closeLoan(p) {
+  p.loan = p.periods = 0;
+  p.nextLoanRound = s.round + loanCooldown;
+  delete p.legacyLoan;
+  delete p.loanDeferred;
+  delete p.loanLateFee;
 }
 function takeLoan() {
   const p = me();
@@ -146,17 +163,17 @@ function takeLoan() {
 function bankOps() {
   const p = me(),
     list = [];
-  if (!p.loan)
+  if (!loanBlock(p))
     list.push([
       "loan",
       loanPrincipal,
       "Kredi al",
       `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(loanPeriods * installmentAtRate(normalLoanRate))}.`,
     ]);
-  else
+  else if (p.loan)
     list.push([
       "pay",
-      -p.loan,
+      -p.loan - (p.loanLateFee || 0),
       "Krediyi kapat",
       p.periods + " taksit kaldı · Normal taksit " + money(payment(p)),
     ]);
@@ -171,7 +188,7 @@ function bankOps() {
         "İpoteği kaldır ve yeniden kira kazan.",
         i,
       ]);
-    else if (!tiles[i].resort && !structures(i).length)
+    else if (canMortgage(i))
       list.push([
         "pledge" + i,
         price,
@@ -181,6 +198,13 @@ function bankOps() {
       ]);
   }
   return list;
+}
+function canMortgage(i) {
+  return s.owner[i] === s.id && !tiles[i].resort && !s.liens?.[i] && !structures(i).length;
+}
+function mortgage(i, amount) {
+  s.liens ??= {};
+  s.liens[i] = Math.round(amount * 1.1);
 }
 function transact(op) {
   const item = bankOps().find((x) => x[0] === op);
@@ -196,15 +220,9 @@ function transact(op) {
     takeLoan();
     return endAction("Banka · " + label, s.id, amount);
   }
-  if (i === undefined) {
-    me().loan = 0;
-    me().periods = 0;
-    delete me().legacyLoan;
-  } else {
-    s.liens ??= {};
-    if (amount > 0) s.liens[i] = Math.round(amount * 1.1);
-    else delete s.liens[i];
-  }
+  if (i === undefined) closeLoan(me());
+  else if (amount > 0) mortgage(i, amount);
+  else delete s.liens[i];
   me().cash += amount;
   endAction("Banka · " + label, s.id, amount);
 }
@@ -223,6 +241,7 @@ function bank() {
         ? "Eski kredin 360 ₺ tutarında sabit taksitlerle ödenir."
         : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
+      (loanBlock(me()) ? `<p>${loanBlock(me())}</p>` : "") +
       options
         .map(
           ([, amount, title, desc]) =>

@@ -33,14 +33,14 @@ Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel 
 
 ## Banka ve gizli görevler
 
-- 1.500 ₺ kredi sonraki beş sıranın başında ödenir. Her taksit 300 ₺ anapara ve ilk kredi tutarına göre hesaplanan faiz içerir. Normal faiz %9, normal taksit 435 ₺ ve normal toplam 2.175 ₺. Faiz artışı olan turda oran rastgele %10–18 arasında seçilir ve taksit 450–570 ₺ olur. İndirim turunda oran %2–8 arasında seçilir ve taksit 330–420 ₺ olur. Seçilen oran o tur boyunca geçerlidir. Erken kapama ve servet hesabı kalan normal taksitler üzerinden yapılır. Eski kayıtların 1.800 ₺ borcu beş sabit taksite bölünür. Boş arsalar liste fiyatının yarısına ipotek edilir. Kaldırma bedeli alınan tutarın %110’udur. İpotek süresince kira, inşaat ve ticaret durur. Ödenmemiş borçlar net servetten düşülür.
-- Zorunlu bir ödemede nakit yetmezse, bankaya satacağınız ipoteksiz mülkü seçebilirsiniz. Banka arsa ve yapıların toplam değerinin yarısını öder. Aktif krediniz yoksa aynı ekrandan 1.500 ₺ kredi alabilirsiniz. Açık kapanınca ödeme tamamlanır. İflası seçerseniz elenirsiniz ve kalan mülkleriniz bankaya döner.
+- 1.500 ₺ kredi beş taksitte ödenir. Normal faiz %9, normal taksit 435 ₺ ve normal toplam 2.175 ₺. Artış olayı daha sık gelir ve o tur faizi %12–22 arasına çıkarır. Bu durumda taksit 480–630 ₺ olur. Daha seyrek çıkan indirimde faiz %2–8, taksit 330–420 ₺ olur. Kredi kapandıktan iki tur sonra yeniden başvurulabilir. Erken kapama ve servet hesabında kalan normal taksitler ve varsa gecikme bedeli kullanılır. Eski kayıtların 1.800 ₺ borcu beş sabit taksite bölünür.
+- Nakit yetmezse seçtiğiniz ipoteksiz mülkü arsa ve yapı değerinin yarısına satabilir veya boş arsanızı liste fiyatının yarısına ipotek edebilirsiniz. İpoteği kaldırmak için alınan tutarın %110’u ödenir. İpotekliyken kira, inşaat ve ticaret durur. Banka koşullarını sağlıyorsanız kredi de alabilirsiniz. Yetersiz nakitle karşılaştığınız bir kredi taksitini kredi başına bir kez erteleyebilirsiniz. Sonraki sıradaki taksite 150 ₺ gecikme bedeli eklenir. İflası seçerseniz elenirsiniz ve kalan mülkleriniz bankaya döner.
 - Her oyuncunun ayrı bir görevi vardır. Tek bilgisayarda görevini açmadan önce ekranı diğerlerinden sakla. Çevrimiçi maçlarda oda sahibinin tarayıcısı hakemdir ve tüm görevleri tutar. Konuklara maç bitene kadar yalnızca kendi görevleri gönderilir.
 - Gizli hedef ilk kez tamamlandığında oyuncunun nakit bakiyesine hemen 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak ödemenin durumunu, kira, yapı, ihale ve borç bilgilerini görebilirsin.
 
 ## Sürpriz ihale
 
-Boş mülke geldiğinizde satın alabilir veya pas geçebilirsiniz. İhaleyi yalnızca banka başlatır. Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale otomatik açılır. Şans karesine gelen oyuncu dahil herkes teklif verebilir. Boş mülk kalmamışsa normal bir Şans kartı çekilir. Başlangıç fiyatı 100 ₺. Teklifi elle yazın veya en yüksek teklife 100, 250 veya 500 ₺ ekleyen kısayolları kullanın. **Çekil** ücretsizdir ve o ihale için geçerlidir. **Tümü** ile tüm nakdinizi teklif edebilirsiniz.
+Boş mülke geldiğinizde satın alabilir veya pas geçebilirsiniz. İhaleyi yalnızca banka başlatır. Şans karesinde %25 olasılıkla rastgele bir boş mülk için ihale otomatik açılır. Şans karesine gelen oyuncu dahil herkes teklif verebilir. Boş mülk kalmamışsa normal bir Şans kartı çekilir. Başlangıç fiyatı 100 ₺. Tutarı elle yazabilir, **+200** ile her basışta 200 ₺ artırabilir, yanındaki düğmelerle veya klavye oklarıyla 100 ₺ adımlarla ayarlayabilirsiniz. **Çekil** ücretsizdir ve o ihale için geçerlidir. **Tümü** ile tüm nakdinizi teklif edebilirsiniz.
 
 **Çevrimiçi** maçlarda herkes aynı anda teklif verebilir. Ortak sayaç 30 saniyeden başlar. Son 5 saniyede kabul edilen her teklif süreye 5 saniye ekler. Oda sahibi teklifleri geliş sırasına göre değerlendirir. Eşit tekliflerde ilk ulaşan geçerlidir. Lider kendi teklifini artıramaz. Başka bir oyuncu daha yüksek teklif verirse tekrar teklif verebilir.
 
@@ -62,18 +62,18 @@ Gece gaspı, zorla içki parası alınması, otobüste cüzdan kaybı, mahalle a
 
 Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ kazandırır. Her olayın ödülünü rastgele seçilen bir oyuncu alır ve kazanç tur dökümünde görünür.
 
-Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
+Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Sağlık kampanyası mevcut kliniklere 200 ₺ destek verir, kira katkılarını ikiye katlar ve yeni klinikleri 250 ₺ ucuzlatır. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |
 | --- | ---: | ---: | ---: |
 | Konut | 600 ₺ | 400 ₺ | 0 ₺ |
-| Şirket | 800 ₺ | 200 ₺ | 65 ₺ |
-| Fabrika | 1.100 ₺ | 150 ₺ | 130 ₺ |
-| AVM | 1.400 ₺ | 520 ₺ | 50 ₺ |
-| Otel | 1.750 ₺ | 850 ₺ | 0 ₺ |
-| Kafe | 850 ₺ | 90 ₺ | 105 ₺ |
-| Klinik | 1.350 ₺ | 300 ₺ | 90 ₺ |
-| Stadyum | 1.750 ₺ | 450 ₺ | 110 ₺ |
+| Şirket | 950 ₺ | 260 ₺ | 65 ₺ |
+| Fabrika | 1.250 ₺ | 230 ₺ | 130 ₺ |
+| AVM | 1.600 ₺ | 600 ₺ | 50 ₺ |
+| Otel | 1.950 ₺ | 900 ₺ | 0 ₺ |
+| Kafe | 900 ₺ | 130 ₺ | 105 ₺ |
+| Klinik | 1.450 ₺ | 390 ₺ | 120 ₺ |
+| Stadyum | 1.900 ₺ | 650 ₺ | 110 ₺ |
 
 Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
@@ -91,7 +91,7 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 - Her oyuncu 5.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Başlangıçtan her geçişte 2.000 ₺ alın.
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
-- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla beş bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
+- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla üç bina kurun. Eski kayıtlarda kurulmuş fazla yapılar korunur. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
 - **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.

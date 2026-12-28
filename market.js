@@ -123,6 +123,34 @@ const liveWindow = 30000,
   extension = 5000;
 const bidWindow = 15000,
   auctionWindow = 90000;
+const bidAdjustments = `<button data-adjust="-100" aria-label="Teklifi 100 ₺ azalt">−100</button>
+  <button data-adjust="100" aria-label="Teklifi 100 ₺ artır">+100</button>
+  <button data-adjust="200" aria-label="Teklifi 200 ₺ artır">+200</button><button id="maxBid">Tümü</button>`;
+function adjustedBid(input, difference) {
+  const min = Number(input.min), max = Math.floor(Number(input.max));
+  return Math.min(max, Math.max(min, (input.valueAsNumber || min) + difference));
+}
+function updateBidAdjustments(input, allowed = true) {
+  for (const button of modal.querySelectorAll("[data-adjust]"))
+    button.disabled = !allowed || adjustedBid(input, Number(button.dataset.adjust)) === input.valueAsNumber;
+}
+function bindBidAdjustments(input) {
+  const adjust = (difference) => {
+    input.value = adjustedBid(input, difference);
+    input.oninput();
+  };
+  for (const button of modal.querySelectorAll("[data-adjust]"))
+    button.onclick = () => adjust(Number(button.dataset.adjust));
+  input.onkeydown = (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      adjust(e.key === "ArrowUp" ? 100 : -100);
+    } else if (e.key === "Enter" && !e.repeat) {
+      e.preventDefault();
+      modal.querySelector(".gold").click();
+    }
+  };
+}
 let auctionTimer;
 function showSale() {
   const { i, leader, bid } = s.sale;
@@ -244,7 +272,7 @@ function drawAuction(a) {
     <div class="bidTurn"><b>${p.name} teklif veriyor</b><span>Nakit ${money(p.cash)}</span></div>
     <label for="bid">Teklifin (₺) · En az ${money(min)}</label>
     <div class="bidForm" id="bidForm"><input id="bid" type="number" min="${min}" max="${p.cash}" required value="${min}">
-    ${[100, 250, 500].map((n) => `<button data-raise="${n}" ${bid + n > p.cash ? "disabled" : ""}>+${n}</button>`).join("")}<button id="maxBid">Tümü</button></div>
+    ${bidAdjustments}</div>
     <p id="remaining"></p><small>Banka bu mülkü kurayla seçti. 15 saniyede teklif vermezsen çekilirsin. İhale en fazla 90 saniye sürer.</small>`,
     [
       [
@@ -291,33 +319,14 @@ function drawAuction(a) {
         money(p.cash) +
         " arasında tam sayı olmalı.";
     modal.querySelector(".gold").disabled = !input.validity.valid;
-    modal
-      .querySelectorAll("[data-raise]")
-      .forEach((b) =>
-        b.setAttribute(
-          "aria-pressed",
-          Number(input.value) === bid + Number(b.dataset.raise),
-        ),
-      );
+    updateBidAdjustments(input);
   };
-  modal.querySelectorAll("[data-raise]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        input.value = bid + Number(b.dataset.raise);
-        input.oninput();
-      }),
-  );
+  bindBidAdjustments(input);
   $("#maxBid").onclick = () => {
-    input.value = p.cash;
+    input.value = Math.floor(p.cash);
     input.oninput();
   };
   input.oninput();
-  input.onkeydown = (e) => {
-    if (e.key === "Enter" && !e.repeat) {
-      e.preventDefault();
-      modal.querySelector(".gold").click();
-    }
-  };
   modal.dataset.actor = turn;
   const deadline = a.deadline,
     clock = modal.querySelector(".bidClock");
@@ -402,10 +411,7 @@ function openLive(a) {
       '"></progress><span></span></div>' +
       '<div class="bidders"></div><div class="bidTurn"><b></b><span></span></div>' +
       '<label for="bid"></label><div class="bidForm" id="bidForm"><input id="bid" type="number" required>' +
-      [100, 250, 500]
-        .map((n) => '<button data-raise="' + n + '">+' + n + "</button>")
-        .join("") +
-      '<button id="maxBid">Tümü</button></div><p id="remaining"></p><small>Herkes aynı anda teklif verebilir. Son 5 saniyedeki her geçerli teklif süreye 5 saniye ekler.</small>',
+      bidAdjustments + '</div><p id="remaining"></p><small>Herkes aynı anda teklif verebilir. Son 5 saniyedeki her geçerli teklif süreye 5 saniye ekler.</small>',
     [
       ["Çekil", () => sendOffer(true)],
       ["Teklif ver", () => sendOffer(false), true],
@@ -420,20 +426,9 @@ function openLive(a) {
     input.dataset.typed = "yes";
     updateOffer(s.auction);
   };
-  input.onkeydown = (e) => {
-    if (e.key === "Enter" && !e.repeat) {
-      e.preventDefault();
-      modal.querySelector(".gold").click();
-    }
-  };
-  for (const button of modal.querySelectorAll("[data-raise]")) {
-    button.onclick = () => {
-      input.value = s.auction.bid + Number(button.dataset.raise);
-      input.oninput();
-    };
-  }
+  bindBidAdjustments(input);
   $("#maxBid").onclick = () => {
-    input.value = s.players[room.seat].cash;
+    input.value = Math.floor(s.players[room.seat].cash);
     input.oninput();
   };
 }
@@ -448,11 +443,7 @@ function updateOffer(a) {
   modal.querySelector(".row button").disabled = !allowed;
   input.disabled = !allowed;
   $("#maxBid").disabled = !allowed;
-  for (const b of modal.querySelectorAll("[data-raise]")) {
-    const value = a.bid + Number(b.dataset.raise);
-    b.disabled = !allowed || value > p.cash;
-    b.setAttribute("aria-pressed", allowed && input.valueAsNumber === value);
-  }
+  updateBidAdjustments(input, allowed);
   $("#remaining").textContent = allowed
     ? valid
       ? "Kazanırsan kalan nakit " + money(p.cash - input.valueAsNumber)

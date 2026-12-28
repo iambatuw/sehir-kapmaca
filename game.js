@@ -436,6 +436,9 @@ function render() {
       : dot(s.auction.turn) +
         "Teklif sırası · " +
         s.players[s.auction.turn].name;
+  const receipt = $("#rentReceipt");
+  receipt.textContent = s.rentReceipt || "";
+  receipt.hidden = !s.rentReceipt || s.phase !== "end";
   $("#roll").textContent =
     s.phase === "roll" && me().jailAttempts > 0
       ? `Çift dene (${3 - me().jailAttempts}/2)`
@@ -659,8 +662,8 @@ $("#rules").onclick = () =>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte ${money(startPayout)} al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
-<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse yarı değerine bankaya satacağın ipoteksiz mülkü sen seçersin. Aktif kredin yoksa ${money(loanPrincipal)} kredi alabilirsin. Açık kapanana kadar seçim yapabilir veya iflas edebilirsin.</p>
-<p><b>6. Banka ve görevler.</b> Kredi alırsan sonraki beş sıranın başında taksitler ödenir. Normal taksit 435 ₺. Faiz artışı ve indirimi sadece o turun taksitini değiştirir. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Bankanın koşullarını sağlıyorsan ${money(loanPrincipal)} kredi alabilirsin. Ödeyemediğin bir kredi taksitini kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
+<p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Normal taksit 435 ₺. Faiz olayları o turun taksitini değiştirir. Krediyi kapattıktan ${loanCooldown} tur sonra tekrar kredi alabilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -762,18 +765,49 @@ function showPayment() {
   const p = me();
   const saleValue = (i) => (s.liens?.[i] ? 0 : propertyValue(i) / 2);
   const properties = owned(s.id).filter((i) => saleValue(i) > 0);
-  const canBorrow = !p.loan;
+  const blocked = loanBlock(p);
+  const canBorrow = !blocked;
+  const canDefer = pending.installment && !p.loanDeferred;
+  const canPledge = properties.some(canMortgage);
   const buttons = [["İflas et", () => finishPayment(pending)]];
   if (canBorrow)
     buttons.push([
       "Kredi al · " + money(loanPrincipal),
       () => {
-        if (p.loan || s.pendingPayment !== pending) return;
+        if (loanBlock(p) || s.pendingPayment !== pending) return;
         takeLoan();
         log("ödeme için kredi aldı.", s.id, loanPrincipal);
         requestPayment(pending);
       },
       !properties.length,
+    ]);
+  if (canDefer)
+    buttons.push([
+      "Taksiti ertele",
+      () => {
+        if (s.pendingPayment !== pending || p.loanDeferred) return;
+        p.loanDeferred = true;
+        p.loanLateFee = lateFee;
+        delete s.pendingPayment;
+        log("kredi taksitini erteledi.");
+        close();
+        startTurn();
+      },
+      !properties.length,
+    ]);
+  if (canPledge)
+    buttons.push([
+      "Seçili arsayı ipotek et",
+      () => {
+        const choice = $("#paymentProperty").value;
+        const i = Number(choice);
+        if (!choice || s.pendingPayment !== pending || !canMortgage(i)) return;
+        const proceeds = tiles[i].price / 2;
+        mortgage(i, proceeds);
+        p.cash += proceeds;
+        log("ipotek koydu · " + tiles[i].name, s.id, proceeds);
+        requestPayment(pending);
+      },
     ]);
   if (properties.length)
     buttons.push([
@@ -796,13 +830,15 @@ function showPayment() {
       `<p>${pending.title}</p>` +
       `<div class="metrics"><div>Ödeme<b>${money(pending.amount)}</b></div><div>Eksik tutar<b>${money(pending.amount - p.cash)}</b></div></div>` +
       (properties.length
-        ? '<label>Bankaya satılacak mülk<select id="paymentProperty"><option value="">Mülk seç</option>' +
+        ? '<label>İşlem yapılacak mülk<select id="paymentProperty"><option value="">Mülk seç</option>' +
           properties.map((i) => `<option value="${i}">${tiles[i].name} · ${money(saleValue(i))}</option>`).join("") +
           '</select></label><p>Satışta arsa ve yapıların toplam değerinin yarısını alırsın.</p>'
         : "<p>Satıştan nakit sağlayacak mülkün yok.</p>") +
       (canBorrow
         ? `<p>${money(loanPrincipal)} kredi alabilirsin. Normal ödeme 5 taksit × ${money(payment(p))}.${p.cash + loanPrincipal < pending.amount ? " Kredi açığın bir bölümünü kapatır." : ""}</p>`
-        : "<p>Aktif kredin olduğu için yeni kredi alamazsın.</p>") +
+        : `<p>${blocked}</p>`) +
+      (canDefer ? `<p>Kredi başına bir kez erteleyebilirsin. Sonraki sırandaki taksite ${money(lateFee)} gecikme bedeli eklenir.</p>` : "") +
+      (canPledge ? "<p>Boş arsayı ipotek ederek arsa bedelinin yarısı kadar nakit alabilirsin.</p>" : "") +
       "<p>İflas edersen elenirsin ve kalan mülklerin bankaya döner.</p>",
     buttons,
     "",
@@ -811,13 +847,15 @@ function showPayment() {
   if (properties.length) {
     const select = $("#paymentProperty");
     const sell = modal.querySelector(".row button:last-child");
+    const pledge = canPledge ? sell.previousElementSibling : null;
     select.onchange = () => {
       sell.disabled = !select.value;
+      if (pledge) pledge.disabled = !select.value || !canMortgage(Number(select.value));
     };
     select.onchange();
   } else modal.querySelector(".row .gold")?.focus();
 }
-function finishPayment({ amount, to = -1, message, installment }) {
+function finishPayment({ amount, to = -1, message, installment, property }) {
   const p = me();
   const paid = Math.max(0, Math.min(amount, p.cash));
   delete s.pendingPayment;
@@ -827,13 +865,16 @@ function finishPayment({ amount, to = -1, message, installment }) {
     owner.cash += paid;
     owner.earned = (owner.earned || 0) + paid;
     p.spent = (p.spent || 0) + paid;
+    if (paid === amount)
+      s.rentReceipt = `${p.name}, ${property ?? tiles[p.pos].name} ziyareti için mülk sahibi ${owner.name} adlı oyuncuya ${money(paid)} kira ödedi.`;
   }
   if (paid < amount) {
     p.out = true;
     for (const i of owned(s.id)) returnToBank(i);
     s.pacts = s.pacts.filter((pair) => !pair.includes(s.id));
   }
-  if (!installment) return end(p.out ? "iflas etti." : message, s.id, -paid, to);
+  if (!installment)
+    return end(p.out ? "iflas etti." : s.rentReceipt || message, s.id, to >= 0 && !p.out ? null : -paid, to);
   close();
   recordInstallment(paid);
   if (!p.out) return startTurn();
@@ -1004,21 +1045,14 @@ function resolve() {
   if (o >= 0 || t.type === "tax") {
     const cost =
       o >= 0 ? Math.round(rent(i) / (allied(s.id, o) ? 2 : 1)) : 500;
-    const reason =
-      o >= 0
-        ? s.players[o].name +
-          (allied(s.id, o) ? " için ittifak kirası" : " için kira")
-        : t.name;
-    const message = o >= 0
-      ? "kira ödedi → " + s.players[o].name + " · " + t.name
-      : t.name + " ücretini ödedi.";
-    const pay = () => requestPayment({ amount: cost, to: o, title: reason, message });
+    const reason = o >= 0
+      ? `${p.name}, ${s.players[o].name} adlı oyuncunun ${t.name} mülküne geldi. ${allied(s.id, o) ? "İttifak kirası" : "Ödenecek kira"} ${money(cost)}.`
+      : `${t.name} için ${money(cost)} ödenecek.`;
+    const pay = () => requestPayment({ amount: cost, to: o, title: reason, message: t.name + " ücretini ödedi.", property: t.name });
     if (!room.playing && factor() >= 2 && p.cash >= cost) return pay();
     return done(
       t.name,
       reason +
-        " ‧ " +
-        money(cost) +
         (p.cash < cost
           ? "<br>Nakit yetersiz. Devam edince ödeme seçeneklerini göreceksin."
           : ""),
@@ -1129,6 +1163,7 @@ function land() {
   resolve();
 }
 function next() {
+  delete s.rentReceipt;
   do {
     s.id = (s.id + 1) % s.players.length;
     if (s.id === 0) {
@@ -1140,8 +1175,8 @@ function next() {
   collectTurnLevy();
   if (me().loan)
     return requestPayment({
-      amount: payment(me(), currentInterestRate()),
-      title: "Kredi taksiti",
+      amount: payment(me(), currentInterestRate()) + (me().loanLateFee || 0),
+      title: me().loanLateFee ? "Kredi taksiti ve gecikme bedeli" : "Kredi taksiti",
       installment: true,
     });
   startTurn();
