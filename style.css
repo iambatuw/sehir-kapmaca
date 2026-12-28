@@ -2717,6 +2717,17 @@ body dialog #copyRoom {
 dialog.report {
   width: min(610px, 96vw);
 }
+.payment-dialog .row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 8px;
+}
+.payment-dialog .row button {
+  min-width: 0;
+  width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
 
 dialog.auction::backdrop {
   background: #101d404d;

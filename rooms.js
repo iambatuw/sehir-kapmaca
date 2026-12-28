@@ -531,7 +531,7 @@ function applyStep(step) {
     return false;
   for (const [j, input] of inputs.entries()) {
     if (typeof step.numbers[j] !== "string") return false;
-    if (["bid", "budgetPrincipal"].includes(input.id) && step.index === 0) continue;
+    if (["bid", "budgetPrincipal", "emergencyPrincipal"].includes(input.id) && step.index === 0) continue;
     input.value = step.numbers[j];
     if (input.id === "bid") input.oninput();
     if (!input.checkValidity()) return false;

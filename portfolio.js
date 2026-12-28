@@ -118,7 +118,9 @@ function mission() {
 }
 const loanPrincipal = 1500;
 const loanPeriods = 5;
-const lateFee = 150;
+function deferredPayment(amount) {
+  return Math.max(50, Math.ceil(amount * 4));
+}
 const earlyInstallmentDiscount = 50;
 const emergencyRepayment = (principal) => Math.ceil(principal * 2.25);
 const budgetLoanMultiplier = 5;
@@ -152,11 +154,15 @@ function payment(p, rate = normalLoanRate) {
     return Math.floor(p.loan / p.periods) + installmentAtRate(rate) - installmentAtRate(normalLoanRate);
   return installmentAtRate(rate);
 }
+function currentLoanDue(p) {
+  return payment(p, p.fixedDeferredPayment ? normalLoanRate : currentInterestRate()) + (p.loanLateFee || 0);
+}
 function recordInstallment(paid, early = false) {
   const p = me();
   p.loan -= payment(p);
   p.periods--;
   delete p.loanLateFee;
+  delete p.fixedDeferredPayment;
   if (!p.periods) closeLoan(p);
   if (early) {
     if (p.loan) p.prepaidInstallment = true;
@@ -178,6 +184,7 @@ function closeLoan(p) {
   delete p.combinedLoan;
   delete p.loanDeferred;
   delete p.loanLateFee;
+  delete p.fixedDeferredPayment;
   delete p.prepaidInstallment;
 }
 function takeLoan(principal = loanPrincipal, emergency = false) {
@@ -210,9 +217,9 @@ function bankOps() {
     if (!p.prepaidInstallment)
       list.push([
         "prepay",
-        -payment(p) - fee + discount,
+        -payment(p) - fee + (p.fixedDeferredPayment ? 0 : discount),
         "Sonraki taksiti erken öde",
-        (discount ? `${money(discount)} erken ödeme indirimi. ` : "") +
+        (discount && !p.fixedDeferredPayment ? `${money(discount)} erken ödeme indirimi. ` : "") +
           "Varsa gecikme bedeli eklenir. Bir sonraki sıranda bu taksit tekrar kesilmez.",
       ]);
     const payoffDiscount = Math.min(100, discount * p.periods);
@@ -294,6 +301,7 @@ function bank() {
         : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(me().loan ? payment(me(), rate) : installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       (budgetDue ? `<p>Sıradaki özel bütçe kredisi taksiti ${money(budgetDue)}.</p>` : "") +
+      (me().loanLateFee ? `<p>Gecikme bedeli dahil taksit ${money(currentLoanDue(me()))}.</p>` : "") +
       (me().prepaidInstallment ? "<p>Bir sonraki taksitin ödendi.</p>" : "") +
       options
         .map(
