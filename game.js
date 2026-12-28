@@ -321,7 +321,7 @@ function propertySheet(i, compact = false) {
  <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>${t.resort ? "Tür" : `Yapılar · ${structures(i).length}/${buildingLimit}`}<b>${t.resort ? "Tatil bölgesi" : summary(i)}</b></div></div>
  ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
  ${s.rentBonuses?.[i] ? "<p>Ödül Kutusu kira bonusu +%" + s.rentBonuses[i] + "</p>" : ""}
- ${discount ? "<p>İttifakla ödeyeceğin kira " + money(Math.round(rent(i) / 2)) + "</p>" : ""}
+ ${discount ? "<p>İttifakla ödeyeceğin kira " + money(rentDue(i, viewer)) + "</p>" : ""}
 `;
   return (
     (compact ? "" : facts) +
@@ -662,7 +662,7 @@ $("#rules").onclick = () =>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. Başlangıçtan her geçişte ${money(startPayout)} al. Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
 <p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
-<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
+<p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. İttifak kira indirimini ${money(allianceRentLimit)} ile sınırlar. İki güçlü oyuncu ittifak kuramaz ve mevcut ittifakta ikisi de güçlenirse avantajlar askıya alınır. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
 <p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Normal taksit 435 ₺. Faiz olayları o turun taksitini değiştirir. Krediyi kapattıktan ${loanCooldown} tur sonra tekrar kredi alabilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
@@ -742,6 +742,11 @@ const mapCards = (local) => [
     "Kentsel dönüşüm!",
     "Mahalle grubunda yönetici seçildin. 500 ₺ kazandın.",
     500,
+  ],
+  [
+    "Düğün hesabı sana kaldı",
+    "Seni damadın kuzeni sanıp düğün salonunun kapora hesabını sana verdiler. 1.500 ₺ öde.",
+    -1500,
   ],
 ];
 let cards = mapCards(local);
@@ -837,7 +842,8 @@ function showPayment() {
     "Nakit yetersiz",
     identity(s.id) +
       `<p>${pending.title}</p>` +
-      `<div class="metrics"><div>Ödeme<b>${money(pending.amount)}</b></div><div>Eksik tutar<b>${money(pending.amount - p.cash)}</b></div></div>` +
+      `<div class="metrics"><div>Ödeme<b>${money(pending.amount)}</b></div><div>Eksik tutar<b>${money(shortage)}</b></div></div>` +
+      `<p>Ödeme yapılırsa nakit bakiyen ${money(-shortage)} olur. Devam etmek için açığı kapat.</p>` +
       (properties.length
         ? '<label>İşlem yapılacak mülk<select id="paymentProperty"><option value="">Mülk seç</option>' +
           properties.map((i) => `<option value="${i}">${tiles[i].name} · ${money(saleValue(i))}</option>`).join("") +
@@ -980,7 +986,7 @@ function resolve() {
               : " · " +
                 s.players[owner].name +
                 " · Kira " +
-                money(Math.round(rent(j) / (allied(s.id, owner) ? 2 : 1)));
+                money(rentDue(j, s.id));
         return (
           '<option value="' +
           j +
@@ -1112,7 +1118,7 @@ function resolve() {
     );
   if (o >= 0 || t.type === "tax") {
     const cost =
-      o >= 0 ? Math.round(rent(i) / (allied(s.id, o) ? 2 : 1)) : 500;
+      o >= 0 ? rentDue(i, s.id) : 500;
     const reason = o >= 0
       ? `${p.name}, ${s.players[o].name} adlı oyuncunun ${t.name} mülküne geldi. ${allied(s.id, o) ? "İttifak kirası" : "Ödenecek kira"} ${money(cost)}.`
       : `${t.name} için ${money(cost)} ödenecek.`;

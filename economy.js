@@ -87,11 +87,19 @@ const summary = (i) =>
     : structures(i)
         .map((k) => projects[k].name)
         .join(" · ") || "Boş arsa";
-const allied = (a, b) =>
-  b >= 0 &&
-  s.pacts.some((pair) => pair.includes(a) && pair.includes(b) && a !== b);
 const partner = (id) =>
   s.pacts.find((pair) => pair.includes(id))?.find((i) => i !== id);
+const allianceWealthLimit = 9000;
+const allianceRentLimit = 150;
+const strongPlayer = (id) => worth(id) >= allianceWealthLimit || completeGroups(id).length > 0;
+const strongPair = (a, b) => strongPlayer(a) && strongPlayer(b);
+const allied = (a, b) => b >= 0 && partner(a) === b && !strongPair(a, b);
+function rentDue(i, visitor) {
+  const amount = Math.round(rent(i));
+  return allied(visitor, s.owner[i])
+    ? amount - Math.min(Math.floor(amount / 2), allianceRentLimit)
+    : amount;
+}
 const pactIcon = () =>
   svg(
     '<path stroke="currentColor" stroke-width="6" d="M35 22l4-4a12 12 0 0 1 17 17L45 46a12 12 0 0 1-17-17m1 13-4 4A12 12 0 0 1 8 29l11-11a12 12 0 0 1 17 17"/>',
@@ -113,7 +121,7 @@ const happenings = {
   ],
   tax: ["Vergi kesintisi", "Her oyuncunun nakdinden %8 vergi kesildi.", "tax"],
   quake: [
-    "Deprem",
+    "Hafif sarsıntı",
     "Her yapı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
     "hammer",
   ],
@@ -210,8 +218,8 @@ const happenings = {
     "clinic",
   ],
   buildingCollapse: [
-    "Bina yıkıldı",
-    "Beklenmedik bir çökmede bir mülkteki tek yapı kaybedildi.",
+    "Yerel deprem",
+    "Depremin merkezindeki mülkte bir yapı yıkıldı.",
     "hammer",
   ],
 };
@@ -235,6 +243,8 @@ function currentInterestRate() {
 }
 function eventDetails() {
   const details = happenings[s.event];
+  if (s.event === "buildingCollapse" && s.collapse)
+    return [`${tiles[s.collapse.i].name} depremi`, details[1], details[2]];
   if (!interestEvents[s.event]) return details;
   const [title, , picture] = details;
   const rate = currentInterestRate();
@@ -308,14 +318,15 @@ function rollBuildingCollapse() {
   if (s.round < 2 || random(100) !== 0) return;
   const eligible = s.players.flatMap((p, id) => {
     if (p.out) return [];
-    const buildings = owned(id).flatMap((i) => structures(i).map((_, index) => ({ i, index })));
-    return buildings.length ? [{ id, buildings, wealth: worth(id) }] : [];
+    const cities = owned(id).filter((i) => structures(i).length > 0);
+    return cities.length ? [{ id, cities, wealth: worth(id) }] : [];
   });
   if (!eligible.length) return;
   const richest = Math.max(...eligible.map(({ wealth }) => wealth));
   const tickets = eligible.flatMap((entry) => Array(entry.wealth === richest ? 5 : 4).fill(entry));
-  const { id, buildings } = tickets[random(tickets.length)];
-  const { i, index } = buildings[random(buildings.length)];
+  const { id, cities } = tickets[random(tickets.length)];
+  const i = cities[random(cities.length)];
+  const index = random(structures(i).length);
   return { id, i, kind: removeBuilding(i, index) };
 }
 function beginRound() {
@@ -432,7 +443,7 @@ function showEvent() {
       { opacity: 0, transform: "translateY(18px)" },
       { opacity: 1, transform: "none" },
     ]);
-    if (s.event === "quake")
+    if (s.event === "quake" || s.event === "buildingCollapse")
       motion(
         $("#board"),
         [0, -4, 5, -4, 4, -2, 1, 0].map((x) => ({
@@ -537,9 +548,10 @@ function build(i = me().pos) {
 function pact() {
   const ally = partner(s.id);
   const terms =
-    "<p>Müttefikler birbirlerine yarı kira öder ve birbirlerinin yapılarını yıkamaz. Her oyuncu tek ittifaka katılabilir. Puanlar kişisel kalır.</p>";
+    `<p>Ortakların kirada en fazla ${money(allianceRentLimit)} indirimi ve birbirine karşı yıkım koruması var. Net serveti en az ${money(allianceWealthLimit)} olan veya bir renk grubunu tamamlayan oyuncu güçlü sayılır. İki güçlü oyuncu ittifak kuramaz. Mevcut bir ittifakta ikisi de güçlenirse avantajlar askıya alınır.</p>`;
   if (ally !== undefined)
-    return show(s.players[ally].name + " ile ittifak", terms, [
+    return show(s.players[ally].name + " ile ittifak", terms +
+      (allied(s.id, ally) ? "" : "<p>İkiniz de güçlü olduğunuz için ittifak avantajları askıda.</p>"), [
       ["Kapat", close],
       [
         "İttifakı bitir",
@@ -550,9 +562,9 @@ function pact() {
       ],
     ]);
   const ids = s.players.flatMap((p, i) =>
-    i !== s.id && !p.out && partner(i) === undefined ? [i] : [],
+    i !== s.id && !p.out && partner(i) === undefined && !strongPair(s.id, i) ? [i] : [],
   );
-  if (!ids.length) return info("İttifak", "Şu anda katılabilecek oyuncu yok.");
+  if (!ids.length) return show("İttifak", "<p>Şu anda davet edebileceğin oyuncu yok.</p>" + terms);
   show(
     "İttifak kur",
     terms +
@@ -567,6 +579,7 @@ function pact() {
         "Davet et",
         () => {
           const id = +$("#candidate").value;
+          if (!ids.includes(id) || strongPair(s.id, id)) return;
           show(
             s.players[id].name + ", karar senin",
             "<p>" + me().name + " seni ittifaka davet etti.</p>" + terms,
@@ -575,6 +588,8 @@ function pact() {
               [
                 "Kabul et",
                 () => {
+                  if (s.players[id].out || partner(id) !== undefined ||
+                      partner(s.id) !== undefined || strongPair(s.id, id)) return;
                   s.pacts.push([s.id, id]);
                   endAction(
                     me().name + " ve " + s.players[id].name + " ittifak kurdu.",

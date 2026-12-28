@@ -98,8 +98,8 @@ function mission() {
         t.target.toLocaleString("tr-TR") +
         "</b><p>" +
         (t.paid
-          ? "Görev tamamlandı. " + money(taskReward) + " ödülünü aldın."
-          : "Hedefi tamamladığında " + money(taskReward) + " nakit ödül alırsın.") +
+          ? "Görev tamamlandı. " + money(taskReward) + " nakit ödül bakiyene eklendi."
+          : "Görevi tamamladığın anda bakiyene " + money(taskReward) + " nakit eklenir.") +
         "</p>",
       [["Gizle", close, true]],
     );
