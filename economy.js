@@ -149,6 +149,16 @@ const happenings = {
     "Bir oyuncu gece otobüsünde cüzdanını kaybetti. Kayıp en fazla 150 ₺.",
     "tax",
   ],
+  streetPosers: [
+    "Mahalle artistleri",
+    "Kendini mahallenin sahibi sanan bir grup genç bir oyuncuyu darp edip parasını aldı. Bir de ‘mahalle aidatı’ dediler. Kayıp en fazla 300 ₺.",
+    "jail",
+  ],
+  fakeValet: [
+    "Korsan vale",
+    "Bir oyuncunun arabasını iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Kayıp en fazla 200 ₺.",
+    "tax",
+  ],
   flooding: [
     "Su baskını",
     "Yapı bulunan her mülk için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -165,7 +175,13 @@ const happenings = {
     "clinic",
   ],
 };
-const surpriseLosses = { robbery: 400, extortion: 250, lostWallet: 150 };
+const surpriseLosses = {
+  robbery: 400,
+  extortion: 250,
+  lostWallet: 150,
+  streetPosers: 300,
+  fakeValet: 200,
+};
 function currentInterestRate() {
   const event = interestEvents[s.event];
   return event ? (s.interestRate ?? event.legacy) : normalLoanRate;
