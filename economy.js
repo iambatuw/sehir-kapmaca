@@ -358,7 +358,7 @@ function roundEventChoices() {
       k !== "buildingCollapse" &&
       k !== "resourceDiscovery" &&
       (k !== s.event || k === "rates") &&
-      (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
+      (s.round > 1 || ["rush", "grant"].includes(k)),
   );
   return eligible.flatMap((event) =>
     Array(event === "rates" ? 6 : ["relief", "rateSpike", "rakiMoney"].includes(event) ? 1 : 2).fill(event),
@@ -542,6 +542,7 @@ function canBuildHere(i = me().pos) {
   return (
     (s.phase === "roll" || s.phase === "end") &&
     !me().out &&
+    me().builtRound !== s.round &&
     i === me().pos &&
     s.owner[i] === s.id &&
     !tiles[i].type &&
@@ -554,7 +555,7 @@ function build(i = me().pos) {
   if (!canBuildHere(i))
     return info(
       "Yapı kur",
-      `Üzerinde durduğun ipoteksiz mülk sana ait olmalı ve en fazla ${buildingLimit} yapı alır. Tatil bölgelerinde inşaat yapılamaz.`,
+      `Her sıranda bir yapı kurabilirsin. Üzerinde durduğun ipoteksiz mülk sana ait olmalı ve en fazla ${buildingLimit} yapı alır. Tatil bölgelerinde inşaat yapılamaz.`,
     );
   const actor = s.id;
   const heldTypes = buildingTypes(actor);
@@ -611,6 +612,7 @@ function build(i = me().pos) {
     s.investments ??= {};
     s.investments[i] = [...buildingValues(i), amount];
     structures(i).push(selected);
+    me().builtRound = s.round;
     me().cash -= amount;
     endAction(
       "yatırım yaptı · " + tiles[i].name + " / " + projects[selected].name,

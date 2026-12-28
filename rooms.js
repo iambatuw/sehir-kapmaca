@@ -399,6 +399,7 @@ function lockBoard() {
   const paymentPending = s.phase === "payment";
   $("#bank").disabled = !!blocked || paymentPending || s.phase === "over" || me().out;
   $("#roll").disabled = !!blocked && s.phase !== "over";
+  $("#bail").disabled = !!blocked || !canPayBail();
   $("#build").disabled = !!blocked || !canBuildHere();
   for (const b of document.querySelectorAll("#trade,#pact,#break"))
     b.disabled = !!blocked || paymentPending || s.phase === "over" || me().out;
@@ -480,7 +481,7 @@ function receiveState(msg) {
 }
 // Only replay the unfinished decision (e.g. a counteroffer). The host
 // resolves the roll and each purchase once, then replaces all guest state.
-const moves = ["trade", "pact", "build", "break"];
+const moves = ["trade", "pact", "build", "break", "bail"];
 function collectStep(button) {
   const sel = modal.querySelector("select");
   return {
@@ -501,6 +502,7 @@ function collectStep(button) {
 function applyStep(step) {
   if (moves.includes(step.op) && !modal.open) {
     if (step.op === "build" && !canBuildHere()) return false;
+    if (step.op === "bail" && !canPayBail()) return false;
     $("#" + step.op).onclick();
     return true;
   }

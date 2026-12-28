@@ -55,7 +55,7 @@ Boş mülke geldiğinizde satın alabilir veya pas geçebilirsiniz. İhaleyi yal
 
 Saat düğmesi otomatik, 1×, 2× ve 4× arasında geçiş yapar. Otomatik modda 5. turda hız ikiye, 10. turda üçe çıkar. Hızlı modda nakit yeterliyse kira ve vergi doğrudan ödenir.
 
-Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmayı deneyebilirsiniz. Çift atarsanız zarların toplamı kadar ilerlersiniz. İki denemede de çift atamazsanız bir sonraki sıranızda normal oynarsınız.
+Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmayı deneyebilir veya 3.000 ₺ kefalet ödeyip o sırada normal zar atabilirsiniz. Çift atarsanız zarların toplamı kadar ilerlersiniz. İki denemede de çift atamazsanız bir sonraki sıranızda normal oynarsınız.
 
 ## Yatırımlar ve ittifaklar
 
@@ -101,10 +101,10 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 - **İhale** açıldığında satıştaki mülkün karesi parlar. En az 100 ₺ artırın veya çekilin. En yüksek geçerli teklif kazanır.
 - Pazarlık masasında iki tarafın vereceği mülkleri işaretleyin. Fiyat farkını ödeyen tarafa para ekleyin. Karşı taraf teklifi kabul edebilir, reddedebilir veya değiştirerek geri gönderebilir.
 
-- Her oyuncu 5.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Zarla Başlangıç’a geldiğinizde veya üzerinden geçtiğinizde %75 ihtimalle 1.000 ₺, %25 ihtimalle 500 ₺ alırsınız.
+- Her oyuncu yeni maça 3.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Zarla Başlangıç’a geldiğinizde veya üzerinden geçtiğinizde %75 ihtimalle 1.000 ₺, %25 ihtimalle 500 ₺ alırsınız.
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
-- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla üç bina kurun. Eski kayıtlarda kurulmuş fazla yapılar korunur. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
+- Her sıranızda **İnşa et** ile üzerinde durduğunuz ve size ait olan şehirde bir bina kurabilirsiniz. Şehir başına en fazla üç bina yapabilirsiniz. Eski kayıtlarda kurulmuş fazla yapılar korunur. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
 - **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.

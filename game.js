@@ -3,6 +3,8 @@ const $ = (s) => document.querySelector(s),
 const money = (n) => n.toLocaleString("tr-TR") + " ₺";
 const startPayout = 1000;
 const reducedStartPayout = 500;
+const startingCash = 3000;
+const bailCost = 3000;
 const giftRentPercent = 5;
 const labels = {
   start: "Başlangıç",
@@ -176,7 +178,7 @@ function fresh(limit = 0, custom = []) {
       .slice(0, custom.length >= 2 ? custom.length : 4)
       .map((_, i) => ({
         name: custom[i] || aliases[i],
-        cash: 5000,
+        cash: startingCash,
         pos: 0,
         rights: 0,
         jailAttempts: 0,
@@ -447,6 +449,8 @@ function render() {
       ? `Çift dene (${3 - me().jailAttempts}/2)`
       : { roll: "Zar at", end: "Sırayı bitir", over: "Sonuçlar", payment: "Ödemeyi tamamla" }[s.phase] ||
         "Devam et";
+  $("#bail").hidden = !canOfferBail();
+  $("#bail").disabled = !canPayBail();
   announceMove();
   $("#pact").innerHTML =
     pactIcon() + (partner(s.id) === undefined ? "İttifak" : "Ortak");
@@ -457,6 +461,7 @@ function render() {
   $("#break").innerHTML =
     line("break") + "Yıkım" + (me().rights ? " (" + me().rights + ")" : "");
   $("#build").disabled = !canBuildHere();
+  $("#build").title = me().builtRound === s.round ? "Bu sıradaki inşaat hakkını kullandın." : "";
   for (const b of document.querySelectorAll("#trade,#pact,#break"))
     b.disabled = ["over", "payment"].includes(s.phase) || me().out;
 }
@@ -526,7 +531,7 @@ const special = {
     "Başka bir kare seç ve doğrudan oraya git. Başlangıç parası verilmez.",
   tax: "Bankaya 500 ₺ ödersin.",
 
-  jail: "Hapse girince ücret ödemezsin. Sonraki iki sıranda çift atmayı dene. Çift atarsan zarların toplamı kadar ilerlersin. İki denemede de çift atamazsan bir sonraki sıranda normal oynarsın.",
+  jail: `Hapse girince ücret ödemezsin. Sonraki iki sıranda çift atmayı deneyebilir veya ${money(bailCost)} kefalet ödeyip hemen zar atabilirsin. Çift atarsan zarların toplamı kadar ilerlersin. İki denemede de çift atamazsan bir sonraki sıranda normal oynarsın.`,
 };
 function detail(i) {
   const t = tiles[i];
@@ -663,7 +668,7 @@ $("#rules").onclick = () =>
 <p><b>Hapis.</b> ${special.jail}</p>
 <p><b>Ödül Kutusu.</b> ${special.gift} Bonus mülkle birlikte devredilir.</p>
 <p><b>1. Zar at.</b> Yeşil ok yönünde ilerle. ${special.start} Boş mülkü satın alabilir veya pas geçebilirsin. Pas geçersen mülk bankada kalır. Çevrimiçi ihalede herkes aynı anda teklif verebilir. Ortak süre 30 saniyedir. Son 5 saniyede her geçerli teklif süreyi 5 saniye uzatır. Tek bilgisayarda sıran geldiğinde 15 saniye içinde en az 100 ₺ artır veya ücretsiz çekil. Süreyi geçirirsen otomatik çekilirsin. Yerel ihalede 90 saniye dolunca veya rakip kalmayınca en yüksek teklif kazanır. Çekilen oyuncu aynı ihaleye dönemez. Rakibin şehrine gelirsen kira ödersin.</p>
-<p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
+<p><b>2. Mülklerini geliştir.</b> Her sırasında üzerinde durduğun ve sana ait olan mülkte bir yapı kurabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. İttifak kira indirimini ${money(allianceRentLimit)} ile sınırlar. İki güçlü oyuncu ittifak kuramaz ve mevcut ittifakta ikisi de güçlenirse avantajlar askıya alınır. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
 <p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Normal taksit 435 ₺. Faiz olayları o turun taksitini değiştirir. Krediyi kapattıktan ${loanCooldown} tur sonra tekrar kredi alabilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
@@ -1389,6 +1394,29 @@ function results() {
 $("#roll").onclick = lock(() =>
   ({ roll, end: next, over: results, land: resolve, payment: showPayment })[s.phase](),
 );
+function canOfferBail() {
+  return s.phase === "roll" && !me().out && me().jailAttempts > 0;
+}
+function canPayBail() {
+  return canOfferBail() && me().cash >= bailCost;
+}
+$("#bail").onclick = lock(() => {
+  if (!canPayBail()) return;
+  show(
+    "Kefalet öde",
+    `<p>${money(bailCost)} ödeyip hapisten hemen çıkarsın. Bu sırada normal şekilde zar atabilirsin.</p>`,
+    [
+      ["Vazgeç", close],
+      ["Öde ve çık", () => {
+        if (!canPayBail()) return;
+        me().cash -= bailCost;
+        me().jailAttempts = 0;
+        endAction("kefalet ödeyip hapisten çıktı.", s.id, -bailCost);
+      }, true],
+    ],
+    "jail",
+  );
+});
 $("#build").onclick = lock(build);
 $("#break").onclick = lock(() => {
   const list = tiles.flatMap((_, i) =>
