@@ -170,6 +170,11 @@ const happenings = {
     "hotel",
   ],
   bonus: ["Belediye desteği", "Herkesin hesabına 350 ₺ yatırıldı.", "gift"],
+  corluSupport: [
+    "Çorlu’dan destek · Ahmet Sarıkurt",
+    "Çorlu Belediye Başkanı Ahmet Sarıkurt’un oyun içi destek olayı. Oyunda kalan herkese 500 ₺ yatırıldı.",
+    "gift",
+  ],
   fair: [
     "Alışveriş festivali",
     "AVM başına 250 ₺ ek kazanç dağıtıldı. Bu tur AVM kiraya iki kat katkı sağlıyor.",
@@ -218,7 +223,7 @@ const happenings = {
   ],
   religiousBudget: [
     "Diyanet ek bütçe istedi",
-    "Diyanet İşleri Başkanlığı ek bütçe istedi. Sıran başladığında 350 ₺ istenir. Nakit yetmezse elindeki kadar ödeyebilir veya özel bütçe kredisi alabilirsin.",
+    "Diyanet İşleri Başkanlığı ek bütçe istedi. Sıran başladığında 200 ₺ istenir. Nakit yetmezse elindeki kadar ödeyebilir veya özel bütçe kredisi alabilirsin.",
     "tax",
   ],
   weddingGuest: [
@@ -273,13 +278,14 @@ const surpriseRewards = {
   lostCat: 250,
   rakiMoney: 100,
 };
+const sharedRoundRewards = { bonus: 350, corluSupport: 500 };
 const turnLevies = {
   robbery: 400,
   extortion: 250,
   lostWallet: 150,
   streetPosers: 300,
   fakeValet: 200,
-  religiousBudget: 350,
+  religiousBudget: 200,
   sidewalkScuffle: 150,
 };
 function currentInterestRate() {
@@ -357,6 +363,7 @@ function roundEventChoices() {
       k !== "legacy" &&
       k !== "buildingCollapse" &&
       k !== "resourceDiscovery" &&
+      k !== "corluSupport" &&
       (k !== s.event || k === "rates") &&
       (s.round > 1 || ["rush", "grant"].includes(k)),
   );
@@ -401,12 +408,14 @@ function beginRound() {
   const rare = s.round > 1 ? random(100) : -1;
   s.collapse = rare === 0 && s.event !== "buildingCollapse" ? rollBuildingCollapse() : undefined;
   s.discovery = rare === 1 ? discoverResource() : undefined;
+  const corluSupport = rare === 2 && s.event !== "corluSupport";
   s.event = s.collapse ? "buildingCollapse" :
-    s.discovery ? "resourceDiscovery" : choices[random(choices.length)];
+    s.discovery ? "resourceDiscovery" : corluSupport ? "corluSupport" : choices[random(choices.length)];
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
   const reward = surpriseRewards[s.event];
+  const sharedReward = sharedRoundRewards[s.event] || 0;
   // The round can start on an eliminated seat before next() advances to the first player.
   const rewardPlayer = reward
     ? s.players.findIndex((p, id) => id >= s.id && !p.out)
@@ -430,13 +439,13 @@ function beginRound() {
         p.cash,
         150 * properties.filter((i) => structures(i).length > 0).length,
       );
-    const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
+    const cash = revenue - levy + sharedReward;
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
     if (turnLevies[s.event]) row.turnLevyCharged = false;
     if (payout) row.eventCash = payout;
     if (levy) row.eventCash = -levy;
-    if (s.event === "bonus") row.eventCash = 350;
+    if (sharedReward) row.eventCash = sharedReward;
     if (s.event === "healthDrive" || s.event === "fair" || s.event === "streetFest" || s.event === "export") {
       const extraIncome = assets.reduce((total, kind) => total + income(kind) - projects[kind].income, 0);
       if (extraIncome) row.eventCash = extraIncome;
@@ -480,7 +489,7 @@ function bulletin() {
   const [title, text, picture] = eventDetails();
   show(
     title,
-    `<p>${text}</p><table><thead><tr><th>Oyuncu</th><th>Gelir</th><th>Kesinti</th><th>Taksit</th><th>Net</th></tr></thead><tbody>${s.statement.map(({ id, revenue, levy, installment = 0, cash }) => `<tr><td>${dot(id)} ${s.players[id].name}</td><td>${money(revenue + (s.event === "bonus" ? 350 : 0))}</td><td>${money(levy)}</td><td>${money(installment)}</td><td>${money(cash)}</td></tr>`).join("")}</tbody></table>`,
+    `<p>${text}</p><table><thead><tr><th>Oyuncu</th><th>Gelir</th><th>Kesinti</th><th>Taksit</th><th>Net</th></tr></thead><tbody>${s.statement.map(({ id, revenue, levy, installment = 0, cash }) => `<tr><td>${dot(id)} ${s.players[id].name}</td><td>${money(revenue + (sharedRoundRewards[s.event] || 0))}</td><td>${money(levy)}</td><td>${money(installment)}</td><td>${money(cash)}</td></tr>`).join("")}</tbody></table>`,
     undefined,
   );
   modal.insertAdjacentHTML("afterbegin", stamp(picture));
@@ -533,7 +542,7 @@ function showEvent() {
         })),
         390,
       );
-    if (["bonus", "fair", "export"].includes(s.event) || surpriseRewards[s.event])
+    if (["fair", "export"].includes(s.event) || surpriseRewards[s.event] || sharedRoundRewards[s.event])
       motion(
         b.querySelector("svg"),
         [
@@ -769,7 +778,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (interestEvents[s.event] || s.event === "vacation" || s.collapse || s.discovery ||
+    (interestEvents[s.event] || s.event === "vacation" || s.event === "corluSupport" || s.collapse || s.discovery ||
       surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;

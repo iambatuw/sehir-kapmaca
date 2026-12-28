@@ -118,7 +118,6 @@ function mission() {
 }
 const loanPrincipal = 1500;
 const loanPeriods = 5;
-const loanCooldown = 2;
 const lateFee = 150;
 const earlyInstallmentDiscount = 50;
 const emergencyRepayment = (principal) => Math.ceil(principal * 2.25);
@@ -144,10 +143,7 @@ function recordBudgetInstallment(paid) {
   log("özel bütçe kredisi taksitini ödedi.", s.id, -paid);
 }
 function loanBlock(p) {
-  if (p.loan) return "Aktif kredin var.";
-  if (s.round < (p.nextLoanRound ?? 0))
-    return `${p.nextLoanRound}. turdan itibaren yeniden kredi alabilirsin.`;
-  return "";
+  return p.loan ? "Aktif kredin var." : "";
 }
 function installmentAtRate(rate) {
   return loanPrincipal / loanPeriods + (loanPrincipal * rate) / 100;
@@ -177,7 +173,7 @@ function recordInstallment(paid, early = false) {
 }
 function closeLoan(p) {
   p.loan = p.periods = 0;
-  p.nextLoanRound = s.round + loanCooldown;
+  delete p.nextLoanRound;
   delete p.legacyLoan;
   delete p.emergencyLoan;
   delete p.loanDeferred;
