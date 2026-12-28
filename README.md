@@ -63,7 +63,7 @@ Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, 
 
 Gece gaspı, zorla içki parası alınması, otobüste cüzdan kaybı, mahalle artistleri, korsan vale, Diyanet ek bütçesi ve tipli gençlerle arbede olaylarının kesintisi her oyuncuya kendi sırası başlarken bir kez uygulanır. Kesinti eldeki nakitle sınırlıdır. Olayların kesinti üst sınırları sırasıyla 400 ₺, 250 ₺, 150 ₺, 300 ₺, 200 ₺, 350 ₺ ve 150 ₺. Bu olayların, faiz değişikliklerinin ve bayram tatilinin açılır bildirimi tur başına bir kez görünür. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
 
-Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ kazandırır. Sürpriz ödülü, olay başladığında sırası gelen oyuncu bir kez alır. Olay kartında oyuncunun adı ve tutar, tur dökümünde ise olaydan etkilenen tüm oyuncular görünür.
+Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ ve rakı parası olayı 100 ₺ kazandırır. Sürpriz ödülü, olay başladığında sırası gelen oyuncu bir kez alır. Olay kartında oyuncunun adı ve tutar, tur dökümünde ise olaydan etkilenen tüm oyuncular görünür.
 
 İlk turdan sonra, oyunda en az bir yapı varsa her turun başında %1 ihtimalle yerel deprem olur. Yapı sahipleri arasından yapılan seçimde net serveti en yüksek olanların ağırlığı 5, diğerlerinin 4’tür. Oyuncunun yapılı mülklerinden biri depremin merkezi olur ve yalnızca o mülkteki bir yapı yıkılır. Olay kartında şehir, oyuncu ve yapı adı görünür.
 
@@ -72,6 +72,8 @@ Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması
 Şans kartı çekildiğinde para kaybettiren her kartın ağırlığı, kazanç ve diğer kartların üç katıdır. İlk turdan sonra, uygun bir sahipli şehir varsa %1 ihtimalle bor veya petrol bulunur. Keşif arsanın taban değerini bir kez %8 artırır. Kaynak mülkle birlikte devredilir ve ayrıntılar şehir kartında görünür.
 
 Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Sağlık kampanyası mevcut kliniklere 200 ₺ destek verir, kira katkılarını ikiye katlar ve yeni klinikleri 250 ₺ ucuzlatır. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
+
+Mülklerinizin toplamında ilk kez 4 farklı yapı türüne ulaştığınızda 350 ₺, 6 türe ulaştığınızda 550 ₺, 8 türün tamamına ulaştığınızda 800 ₺ nakit ödül alırsınız. İnşaat kataloğu yeni türleri ve sıradaki hedefi gösterir.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |
 | --- | ---: | ---: | ---: |

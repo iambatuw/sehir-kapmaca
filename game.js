@@ -390,6 +390,7 @@ function render() {
   $("#bank").disabled = ["over", "payment"].includes(s.phase) || me().out;
   $("#mission").disabled = s.phase === "over";
   if (!s.event) beginRound();
+  if (s.phase !== "over") settleDiversityRewards();
   settleGoals();
   showEvent();
   showRoundNotice();
@@ -1272,6 +1273,7 @@ function startTurn() {
 function results() {
   if (!s.goals) assignGoals();
   const finished = s.phase === "over";
+  if (!finished) settleDiversityRewards();
   settleGoals();
   s.phase = "over";
   const ids = s.players

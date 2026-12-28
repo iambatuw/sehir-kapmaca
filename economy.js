@@ -57,7 +57,37 @@ const projects = {
   },
 };
 const buildingLimit = 3;
+const diversityRewards = [
+  { types: 4, cash: 350 },
+  { types: 6, cash: 550 },
+  { types: Object.keys(projects).length, cash: 800 },
+];
 const structures = (i) => s.buildings[i];
+const buildingTypes = (id) => new Set(owned(id).flatMap(structures));
+function nextDiversityReward(id) {
+  return diversityRewards[s.players[id].diversityTier ?? 0];
+}
+function settleDiversityRewards() {
+  if (room.playing && room.seat !== 0) return;
+  s.players.forEach((p, id) => {
+    if (p.out || !nextDiversityReward(id)) return;
+    const types = buildingTypes(id).size;
+    let payout = 0;
+    for (let reward = nextDiversityReward(id); reward && types >= reward.types; reward = nextDiversityReward(id)) {
+      p.diversityTier = (p.diversityTier ?? 0) + 1;
+      payout += reward.cash;
+    }
+    if (!payout) return;
+    p.cash += payout;
+    log("yapı çeşitliliği ödülü aldı.", id, payout);
+  });
+}
+function diversityProgress(id) {
+  const reward = nextDiversityReward(id);
+  return reward
+    ? `${buildingTypes(id).size}/${reward.types} farklı yapı türü · Sıradaki ödül ${money(reward.cash)}`
+    : "Tüm yapı çeşitliliği ödülleri alındı.";
+}
 // Existing saves use the original per-building values until the next purchase.
 const legacyCosts = {
   home: 500,
@@ -206,6 +236,11 @@ const happenings = {
     "Bir kedi bir oyuncunun peşine takıldı. Kayıp ilanındaki kedi çıkınca oyuncu 250 ₺ ödül aldı.",
     "gift",
   ],
+  rakiMoney: [
+    "Rakı parası",
+    "Sokakta yürürken biri eline 100 ₺ sıkıştırdı. «Benden sana rakı parası.»",
+    "gift",
+  ],
   flooding: [
     "Su baskını",
     "Yapı bulunan her mülk için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -236,6 +271,7 @@ const surpriseRewards = {
   weddingGuest: 500,
   danceContest: 350,
   lostCat: 250,
+  rakiMoney: 100,
 };
 const turnLevies = {
   robbery: 400,
@@ -325,7 +361,7 @@ function roundEventChoices() {
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
   return eligible.flatMap((event) =>
-    Array(event === "rates" ? 6 : ["relief", "rateSpike"].includes(event) ? 1 : 2).fill(event),
+    Array(event === "rates" ? 6 : ["relief", "rateSpike", "rakiMoney"].includes(event) ? 1 : 2).fill(event),
   );
 }
 function rollBuildingCollapse() {
@@ -510,9 +546,11 @@ function build(i = me().pos) {
       `Üzerinde durduğun ipoteksiz mülk sana ait olmalı ve en fazla ${buildingLimit} yapı alır. Tatil bölgelerinde inşaat yapılamaz.`,
     );
   const actor = s.id;
+  const heldTypes = buildingTypes(actor);
   show(
     "İnşa et",
     `<p><b>${tiles[i].name}</b> · ${structures(i).length}/${buildingLimit} yapı</p>
+ <p>${diversityProgress(actor)}</p>
  <div id="tip"></div><p id="existing"></p><div id="catalog"></div><p id="preview"></p>`,
     [
       ["Vazgeç", close],
@@ -530,7 +568,7 @@ function build(i = me().pos) {
     $("#catalog").innerHTML = Object.entries(projects)
       .map(
         ([k, v]) =>
-          `<button data-kind="${k}" aria-pressed="${k === selected}" ${me().cash < cost(k, i) ? "disabled" : ""}>${stamp(k)}<span>${v.name}<small>Kira +${money(rent(i, k) - rent(i))}${v.income ? " · Tur başına " + money(v.income) : ""}</small></span><b>${money(cost(k, i))}</b></button>`,
+          `<button data-kind="${k}" aria-pressed="${k === selected}" ${me().cash < cost(k, i) ? "disabled" : ""}>${stamp(k)}<span>${v.name}<small>${heldTypes.has(k) ? "" : "Yeni tür · "}Kira +${money(rent(i, k) - rent(i))}${v.income ? " · Tur başına " + money(v.income) : ""}</small></span><b>${money(cost(k, i))}</b></button>`,
       )
       .join("");
     document.querySelectorAll("[data-kind]").forEach(
@@ -542,13 +580,17 @@ function build(i = me().pos) {
         }),
     );
     modal.querySelector(".gold").disabled = !selected;
+    const milestone = nextDiversityReward(actor);
+    const unlocksReward = milestone && selected && !heldTypes.has(selected) &&
+      heldTypes.size + 1 === milestone.types;
     $("#preview").textContent = selected
       ? "Bu tur kira " +
         money(rent(i)) +
         " → " +
         money(rent(i, selected)) +
         " • Kalan " +
-        money(me().cash - cost(selected, i))
+        money(me().cash - cost(selected, i) + (unlocksReward ? milestone.cash : 0)) +
+        (unlocksReward ? " · Çeşitlilik ödülü +" + money(milestone.cash) : "")
       : "Konut için " + money(cost("home", i) - me().cash) + " daha gerekiyor.";
   }
   function purchase() {
