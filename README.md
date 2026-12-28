@@ -108,7 +108,7 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 
 - Her oyuncu yeni maça 3.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Zarla Başlangıç’a geldiğinizde veya üzerinden geçtiğinizde %75 ihtimalle 1.000 ₺, %25 ihtimalle 500 ₺ alırsınız.
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
-- **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
+- **Ticaret** ile satış veya takas teklif edin. Nakit veren taraf bankaya %20 komisyon öder. Komisyon tam liraya yukarı yuvarlanır. Örneğin 500 ₺ teklif eden oyuncudan 600 ₺ düşer, karşı taraf 500 ₺ alır. Onay ekranında fareyi teklifin muhatabına verin.
 - Her sıranızda **İnşa et** ile üzerinde durduğunuz ve size ait olan şehirde bir bina kurabilirsiniz. Şehir başına en fazla üç bina yapabilirsiniz. Eski kayıtlarda kurulmuş fazla yapılar korunur. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
 - **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 

@@ -1,3 +1,6 @@
+const tradeCommission = (cash) => Math.ceil(cash / 5);
+const tradeCost = (cash) => cash + tradeCommission(cash);
+
 function trade() {
   const others = s.players.flatMap((p, i) => (!p.out && i !== s.id ? [i] : []));
   let target = others.find((i) => owned(i).length) || others[0];
@@ -20,14 +23,14 @@ function trade() {
      )
      .join("") || "<small>Mülk yok. Para teklif edebilirsin.</small>"
  }</div>
- <label>Vereceği para (₺)<input type="number" min="0" step="1" max="${p.cash}" value="${d.cash}" id="cash${j}"></label>
+ <label>Vereceği para (₺)<input type="number" min="0" step="1" max="${Math.floor(p.cash * 5 / 6)}" value="${d.cash}" id="cash${j}"></label>
  <output></output></div>`;
   }
   function edit(author = 0) {
     show(
       "Pazarlık masası",
       `<label> ${author ? s.players[target].name + " karşı teklif hazırlıyor" : "Ticaret ortağı"}<select id="partner" ${author ? "disabled" : ""}>${others.map((id) => `<option value="${id}" ${id === target ? "selected" : ""}>${s.players[id].name}</option>`).join("")}</select></label>
- <div class="offers">${deal.map(column).join("")}</div><p id="error" role="alert"></p>`,
+ <p>Nakit veren taraf %20 banka komisyonu öder.</p><div class="offers">${deal.map(column).join("")}</div><p id="error" role="alert"></p>`,
       [
         ["Vazgeç", close],
         ["Teklif et", () => review(author), true],
@@ -48,9 +51,10 @@ function trade() {
           input = $("#cash" + j);
         d.ids = Array.from(side.querySelectorAll(":checked"), (b) => +b.value);
         d.cash = +input.value;
-        if (!input.validity.valid)
-          error = "Para miktarı tam sayı olmalı ve bakiyeyi aşmamalı.";
-        side.querySelector("output").textContent = "Toplam " + money(value(d));
+        if (!input.validity.valid || !Number.isSafeInteger(d.cash) || tradeCost(d.cash) > s.players[d.id].cash)
+          error = "Para tam sayı olmalı ve komisyonla birlikte bakiyeye sığmalı.";
+        side.querySelector("output").textContent = "Teklif " + money(value(d)) +
+          (d.cash > 0 ? " · Nakit çıkışı " + money(tradeCost(d.cash)) + " (komisyon " + money(tradeCommission(d.cash)) + ")" : "");
       });
       if (!error && deal.every((d) => d.cash))
         error = "Sadece fiyat farkını bir tarafa yaz.";
@@ -81,15 +85,25 @@ function trade() {
       ]
         .filter(Boolean)
         .join(", ");
+    const payer = deal.find((d) => d.cash > 0);
+    const commission = payer ? tradeCommission(payer.cash) : 0;
+    const feeDetails = payer
+      ? `<p>${s.players[payer.id].name} bankaya ${money(commission)} komisyon öder. Bakiyesinden toplam ${money(tradeCost(payer.cash))} düşer.</p>`
+      : "";
     show(
       s.players[to.id].name + ", karar senin!",
-      `<p><b>${title(from)} teklif ediyor</b></p><p>Alacağın<br><b>${list(from)}</b></p><p>Vereceğin<br><b>${list(to)}</b></p><p>Kalan nakdin · ${money(s.players[to.id].cash + from.cash - to.cash)}</p>${warning}`,
+      `<p><b>${title(from)} teklif ediyor</b></p><p>Alacağın<br><b>${list(from)}</b></p><p>Vereceğin<br><b>${list(to)}</b></p>${feeDetails}<p>Kalan nakdin · ${money(s.players[to.id].cash + from.cash - tradeCost(to.cash))}</p>${warning}`,
       [
         ["Reddet", () => endAction("teklifi reddetti.", to.id, null, from.id)],
         ["Karşı teklif", () => edit(1 - author)],
         [
           "Kabul et",
           () => {
+            if (deal.some((d) => tradeCost(d.cash) > s.players[d.id].cash ||
+                d.ids.some((i) => s.owner[i] !== d.id || s.liens?.[i]))) {
+              close();
+              return;
+            }
             const msg =
               s.players[from.id].name +
               " verdi: " +
@@ -103,7 +117,7 @@ function trade() {
               [to, from],
             ]) {
               a.ids.forEach((i) => (s.owner[i] = b.id));
-              s.players[a.id].cash += b.cash - a.cash;
+              s.players[a.id].cash += b.cash - tradeCost(a.cash);
             }
             endAction(msg, from.id, null, to.id);
           },
