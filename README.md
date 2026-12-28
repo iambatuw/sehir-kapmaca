@@ -69,6 +69,8 @@ Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması
 
 Şans kartlarında düğünden 2.000 ₺ kazanabilir veya salonun 1.500 ₺ kaporasını ödemek zorunda kalabilirsiniz. Nakit yetmezse ödeme ekranı açığı ve kapatma seçeneklerini gösterir.
 
+Şans kartı çekildiğinde para kaybettiren her kartın ağırlığı, kazanç ve diğer kartların üç katıdır. İlk turdan sonra, uygun bir sahipli şehir varsa %1 ihtimalle bor veya petrol bulunur. Keşif arsanın taban değerini bir kez %8 artırır. Kaynak mülkle birlikte devredilir ve ayrıntılar şehir kartında görünür.
+
 Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Sağlık kampanyası mevcut kliniklere 200 ₺ destek verir, kira katkılarını ikiye katlar ve yeni klinikleri 250 ₺ ucuzlatır. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |

@@ -80,7 +80,11 @@ function removeBuilding(i, index) {
   return kind;
 }
 const propertyValue = (i) =>
-  tiles[i].price + buildingValues(i).reduce((sum, v) => sum + v, 0);
+  tiles[i].price + resourceValue(i) + buildingValues(i).reduce((sum, v) => sum + v, 0);
+const resourceNames = { boron: "Bor", oil: "Petrol" };
+function resourceValue(i) {
+  return s.resources?.[i] ? Math.round(tiles[i].price * 0.08) : 0;
+}
 const summary = (i) =>
   tiles[i].resort
     ? "Tatil bölgesi"
@@ -222,6 +226,11 @@ const happenings = {
     "Depremin merkezindeki mülkte bir yapı yıkıldı.",
     "hammer",
   ],
+  resourceDiscovery: [
+    "Yeni kaynak bulundu",
+    "Sahipli bir şehirde bulunan kaynak arsa değerini %8 artırdı.",
+    "gift",
+  ],
 };
 const surpriseRewards = {
   weddingGuest: 500,
@@ -265,6 +274,10 @@ function eventCashSummary() {
   return row ? eventCashMessage(row) : "";
 }
 function eventOutcome() {
+  if (s.event === "resourceDiscovery" && s.discovery) {
+    const { id, i, kind } = s.discovery;
+    return `${s.players[id].name} adlı oyuncunun ${tiles[i].name} mülkünde ${resourceNames[kind].toLocaleLowerCase("tr-TR")} bulundu. Mülk ${money(resourceValue(i))} değer kazandı.`;
+  }
   if (s.event !== "buildingCollapse" || !s.collapse) return eventCashSummary();
   const { id, i, kind } = s.collapse;
   return `${s.players[id].name} adlı oyuncunun ${tiles[i].name} mülkündeki ${projects[kind].name} yıkıldı.`;
@@ -307,6 +320,7 @@ function roundEventChoices() {
     (k) =>
       k !== "legacy" &&
       k !== "buildingCollapse" &&
+      k !== "resourceDiscovery" &&
       (k !== s.event || k === "rates") &&
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
@@ -315,7 +329,6 @@ function roundEventChoices() {
   );
 }
 function rollBuildingCollapse() {
-  if (s.round < 2 || random(100) !== 0) return;
   const eligible = s.players.flatMap((p, id) => {
     if (p.out) return [];
     const cities = owned(id).filter((i) => structures(i).length > 0);
@@ -329,10 +342,24 @@ function rollBuildingCollapse() {
   const index = random(structures(i).length);
   return { id, i, kind: removeBuilding(i, index) };
 }
+function discoverResource() {
+  const cities = s.owner.flatMap((id, i) =>
+    id >= 0 && !s.players[id].out && !tiles[i].resort && !tiles[i].type && !s.resources?.[i] ? [i] : [],
+  );
+  if (!cities.length) return;
+  const i = cities[random(cities.length)];
+  const kind = random(2) === 0 ? "boron" : "oil";
+  s.resources ??= {};
+  s.resources[i] = kind;
+  return { id: s.owner[i], i, kind };
+}
 function beginRound() {
   const choices = roundEventChoices();
-  s.collapse = rollBuildingCollapse();
-  s.event = s.collapse ? "buildingCollapse" : choices[random(choices.length)];
+  const rare = s.round > 1 ? random(100) : -1;
+  s.collapse = rare === 0 ? rollBuildingCollapse() : undefined;
+  s.discovery = rare === 1 ? discoverResource() : undefined;
+  s.event = s.collapse ? "buildingCollapse" :
+    s.discovery ? "resourceDiscovery" : choices[random(choices.length)];
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
@@ -402,7 +429,7 @@ function bulletin() {
     undefined,
   );
   modal.insertAdjacentHTML("afterbegin", stamp(picture));
-  if (s.event === "buildingCollapse" && s.collapse) {
+  if (s.collapse || s.discovery) {
     const result = document.createElement("p");
     result.textContent = eventOutcome();
     modal.querySelector("table").before(result);
@@ -679,7 +706,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (interestEvents[s.event] || s.event === "vacation" || s.event === "buildingCollapse" ||
+    (interestEvents[s.event] || s.event === "vacation" || s.collapse || s.discovery ||
       surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;

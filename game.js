@@ -317,10 +317,11 @@ function propertySheet(i, compact = false) {
   const group = t.resort ? resorts : colorGroups[t.group];
   const discount = allied(viewer, owner);
   const facts = `<div class="titleBand" style="background:${stripe(i)}"></div>
- <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(propertyValue(i))}</b></span></div>
+ <div class="ownership">${owner < 0 ? "<b>Satılık</b>" : "<div><small>Mülk sahibi</small>" + identity(owner) + "</div>"}<span>${owner < 0 ? "Banka fiyatı" : "Mülk değeri"} <b>${money(owner < 0 ? t.price : propertyValue(i))}</b></span></div>
  <div class="metrics"><div>Tur kirası<b>${money(rent(i))}</b></div><div>${t.resort ? "Tür" : `Yapılar · ${structures(i).length}/${buildingLimit}`}<b>${t.resort ? "Tatil bölgesi" : summary(i)}</b></div></div>
  ${s.liens?.[i] ? "<p>İpotekli · Kaldırma bedeli " + money(s.liens[i]) + "</p>" : ""}
  ${s.rentBonuses?.[i] ? "<p>Ödül Kutusu kira bonusu +%" + s.rentBonuses[i] + "</p>" : ""}
+ ${s.resources?.[i] ? `<p>${resourceNames[s.resources[i]]} yatağı · Arsa değeri +${money(resourceValue(i))}</p>` : ""}
  ${discount ? "<p>İttifakla ödeyeceğin kira " + money(rentDue(i, viewer)) + "</p>" : ""}
 `;
   return (
@@ -750,6 +751,10 @@ const mapCards = (local) => [
   ],
 ];
 let cards = mapCards(local);
+function drawChanceCard() {
+  const pool = cards.flatMap(([, , cash], id) => Array(cash < 0 ? 3 : 1).fill(id));
+  return pool[random(pool.length)];
+}
 function returnToBank(i) {
   s.owner[i] = -1;
   s.buildings[i] = [];
@@ -1225,7 +1230,7 @@ async function roll() {
 function land() {
   const p = me();
   s.phase = "land";
-  s.card = random(cards.length);
+  if (tiles[p.pos].type === "chance") s.card = drawChanceCard();
   delete s.lot;
   if (tiles[p.pos].type === "chance" && random(4) === 0) {
     const lots = tiles.flatMap((t, i) =>
