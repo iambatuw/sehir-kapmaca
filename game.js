@@ -1371,8 +1371,7 @@ $("#break").onclick = lock(() => {
         "Binayı yık",
         () => {
           const i = +modal.querySelector("select").value;
-          const removed = structures(i).pop();
-          s.investments?.[i]?.pop();
+          const removed = removeBuilding(i, structures(i).length - 1);
           me().rights--;
           endAction(
             me().name +

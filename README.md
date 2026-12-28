@@ -65,6 +65,8 @@ Gece gaspı, zorla içki parası alınması, otobüste cüzdan kaybı, mahalle a
 
 Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması 250 ₺ kazandırır. Sürpriz ödülü, olay başladığında sırası gelen oyuncu bir kez alır. Olay kartında oyuncunun adı ve tutar, tur dökümünde ise olaydan etkilenen tüm oyuncular görünür.
 
+İlk turdan sonra, oyunda en az bir yapı varsa her turun başında %1 ihtimalle tek bir bina yıkılır. Yapı sahibi oyuncular arasından seçim yapılır. Net serveti en yüksek olanların ağırlığı 5, diğerlerinin 4’tür. Ardından seçilen oyuncunun yapılarından biri rastgele belirlenir. Olay kartında oyuncu, mülk ve yapı adı görünür.
+
 Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Sağlık kampanyası mevcut kliniklere 200 ₺ destek verir, kira katkılarını ikiye katlar ve yeni klinikleri 250 ₺ ucuzlatır. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |

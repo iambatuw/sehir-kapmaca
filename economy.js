@@ -74,6 +74,11 @@ function buildingValues(i) {
     (k, n) => s.investments?.[i]?.[n] ?? legacyCosts[k] ?? projects[k].cost,
   );
 }
+function removeBuilding(i, index) {
+  const [kind] = structures(i).splice(index, 1);
+  s.investments?.[i]?.splice(index, 1);
+  return kind;
+}
 const propertyValue = (i) =>
   tiles[i].price + buildingValues(i).reduce((sum, v) => sum + v, 0);
 const summary = (i) =>
@@ -204,6 +209,11 @@ const happenings = {
     "Klinik başına 200 ₺ destek verildi. Bu tur kliniklerin kiraya katkısı iki katına çıktı ve yeni klinik inşaatı 250 ₺ indirimli.",
     "clinic",
   ],
+  buildingCollapse: [
+    "Bina yıkıldı",
+    "Beklenmedik bir çökmede bir mülkteki tek yapı kaybedildi.",
+    "hammer",
+  ],
 };
 const surpriseRewards = {
   weddingGuest: 500,
@@ -244,6 +254,11 @@ function eventCashSummary() {
   const row = rows.find((entry) => entry.id === s.id) ?? rows.at(-1);
   return row ? eventCashMessage(row) : "";
 }
+function eventOutcome() {
+  if (s.event !== "buildingCollapse" || !s.collapse) return eventCashSummary();
+  const { id, i, kind } = s.collapse;
+  return `${s.players[id].name} adlı oyuncunun ${tiles[i].name} mülkündeki ${projects[kind].name} yıkıldı.`;
+}
 function stamp(key) {
   return key === "resort" ? resortIcon : icons[key] || svg(projects[key].art);
 }
@@ -281,6 +296,7 @@ function roundEventChoices() {
   const eligible = Object.keys(happenings).filter(
     (k) =>
       k !== "legacy" &&
+      k !== "buildingCollapse" &&
       (k !== s.event || k === "rates") &&
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
@@ -288,9 +304,24 @@ function roundEventChoices() {
     Array(event === "rates" ? 6 : ["relief", "rateSpike"].includes(event) ? 1 : 2).fill(event),
   );
 }
+function rollBuildingCollapse() {
+  if (s.round < 2 || random(100) !== 0) return;
+  const eligible = s.players.flatMap((p, id) => {
+    if (p.out) return [];
+    const buildings = owned(id).flatMap((i) => structures(i).map((_, index) => ({ i, index })));
+    return buildings.length ? [{ id, buildings, wealth: worth(id) }] : [];
+  });
+  if (!eligible.length) return;
+  const richest = Math.max(...eligible.map(({ wealth }) => wealth));
+  const tickets = eligible.flatMap((entry) => Array(entry.wealth === richest ? 5 : 4).fill(entry));
+  const { id, buildings } = tickets[random(tickets.length)];
+  const { i, index } = buildings[random(buildings.length)];
+  return { id, i, kind: removeBuilding(i, index) };
+}
 function beginRound() {
   const choices = roundEventChoices();
-  s.event = choices[random(choices.length)];
+  s.collapse = rollBuildingCollapse();
+  s.event = s.collapse ? "buildingCollapse" : choices[random(choices.length)];
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
@@ -329,7 +360,7 @@ function beginRound() {
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
   const [title, text] = eventDetails();
-  const outcome = eventCashSummary();
+  const outcome = eventOutcome();
   log(
     title + " · " + text + (outcome ? " " + outcome : ""),
     -1,
@@ -360,6 +391,11 @@ function bulletin() {
     undefined,
   );
   modal.insertAdjacentHTML("afterbegin", stamp(picture));
+  if (s.event === "buildingCollapse" && s.collapse) {
+    const result = document.createElement("p");
+    result.textContent = eventOutcome();
+    modal.querySelector("table").before(result);
+  }
   const rows = eventCashRows();
   if (rows.length) {
     const outcomes = document.createElement("ul");
@@ -388,7 +424,7 @@ function showEvent() {
     text +
     "</small><small class=\"event-cash\"></small></span><strong>›</strong>";
   const outcome = b.querySelector(".event-cash");
-  outcome.textContent = eventCashSummary();
+  outcome.textContent = eventOutcome();
   outcome.hidden = !outcome.textContent;
   b.onclick = lock(bulletin);
   if (lastEvent !== s.round + s.event) {
@@ -628,7 +664,8 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (interestEvents[s.event] || s.event === "vacation" || surpriseRewards[s.event] || turnLevies[s.event]);
+    (interestEvents[s.event] || s.event === "vacation" || s.event === "buildingCollapse" ||
+      surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {
@@ -649,7 +686,7 @@ function showRoundNotice() {
         (p.periods ? p.periods + " taksit kaldı." : "Kredi kapandı.")
       : "");
   if (special)
-    box.querySelector("[data-event-notice]").textContent = [text, eventCashSummary()].filter(Boolean).join(" ");
+    box.querySelector("[data-event-notice]").textContent = [text, eventOutcome()].filter(Boolean).join(" ");
   box.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => (box.hidden = true), 4400);
