@@ -159,6 +159,11 @@ const happenings = {
     "Bir oyuncunun arabasını iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Kayıp en fazla 200 ₺.",
     "tax",
   ],
+  religiousBudget: [
+    "Diyanet ek bütçe istedi",
+    "Oyunda Diyanet İşleri Başkanlığı’nın ek bütçeye ihtiyacı çıktı. Banka rastgele bir oyuncunun nakdinden en fazla 350 ₺ kesti.",
+    "tax",
+  ],
   weddingGuest: [
     "Yanlış düğün, doğru takı",
     "Bir oyuncu yanlışlıkla düğüne girdi. Damadın kuzeni sanıp yakasına 500 ₺ taktılar.",
@@ -196,6 +201,7 @@ const surpriseCash = {
   lostWallet: -150,
   streetPosers: -300,
   fakeValet: -200,
+  religiousBudget: -350,
   weddingGuest: 500,
   danceContest: 350,
   lostCat: 250,
