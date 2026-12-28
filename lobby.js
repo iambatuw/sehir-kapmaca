@@ -152,7 +152,7 @@ function leaveHall() {
   $("main").hidden = false;
   balances = [];
   lastEvent = null;
-  lastNotice = null;
+  resetRoundNotice();
   window.scrollTo(0, 0);
 }
 function playLocal() {

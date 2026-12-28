@@ -142,6 +142,16 @@ const happenings = {
     "Gece yürüyüşündeki bir oyuncu bir grup Koreli genç tarafından bıçakla tehdit edilerek gasp edildi. Oyuncu en fazla 400 ₺ kaybetti.",
     "jail",
   ],
+  extortion: [
+    "Gece yolunda haraç",
+    "Gece yürüyüşündeki bir oyuncudan içki parası istediler ve parasını zorla aldılar. Kayıp en fazla 250 ₺.",
+    "jail",
+  ],
+  lostWallet: [
+    "Gece otobüsünde kayıp cüzdan",
+    "Bir oyuncu gece otobüsünde cüzdanını kaybetti. Kayıp en fazla 150 ₺.",
+    "tax",
+  ],
   flooding: [
     "Su baskını",
     "Yapı bulunan her mülk için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -158,6 +168,7 @@ const happenings = {
     "clinic",
   ],
 };
+const surpriseLosses = { robbery: 400, extortion: 250, lostWallet: 150 };
 function stamp(key) {
   return key === "resort" ? resortIcon : icons[key] || svg(projects[key].art);
 }
@@ -197,12 +208,13 @@ function beginRound() {
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
   s.event = choices[random(choices.length)];
-  let robberyTarget;
-  if (s.event === "robbery") {
+  const surpriseLoss = surpriseLosses[s.event];
+  let lossTarget;
+  if (surpriseLoss) {
     const candidates = s.players.flatMap((p, id) =>
       !p.out && p.cash > 0 ? [id] : [],
     );
-    robberyTarget = candidates[random(candidates.length)];
+    if (candidates.length) lossTarget = candidates[random(candidates.length)];
   }
   s.statement = [];
   s.players.forEach((p, id) => {
@@ -218,7 +230,7 @@ function beginRound() {
         p.cash,
         150 * properties.filter((i) => structures(i).length > 0).length,
       );
-    if (id === robberyTarget) levy = Math.min(p.cash, 400);
+    if (id === lossTarget) levy = Math.min(p.cash, surpriseLoss);
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
     s.statement.push({ id, revenue, levy, installment: 0, cash });
@@ -475,23 +487,33 @@ function localRent(i, k) {
   );
 }
 
-let lastNotice, noticeTimer;
+let noticeTurn, noticedInstallment, onlineNoticeRound, noticeTimer;
+function resetRoundNotice() {
+  noticeTurn = noticedInstallment = onlineNoticeRound = undefined;
+  clearTimeout(noticeTimer);
+  $("#roundNotice").hidden = true;
+}
 function showRoundNotice() {
   const box = $("#roundNotice");
-  const key = s.round + "-" + s.id;
-  if (lastNotice === key) return;
-  lastNotice = key;
-  clearTimeout(noticeTimer);
-  box.hidden = true;
+  const turn = `${s.round}-${s.id}`;
+  if (noticeTurn !== turn || s.phase === "over") {
+    noticeTurn = turn;
+    clearTimeout(noticeTimer);
+    box.hidden = true;
+  }
   if (s.phase === "over") return;
-  const p = me(),
-    paid = p.payment?.round === s.round;
+  const p = me();
+  const paid = p.payment?.round === s.round && noticedInstallment !== turn;
+  const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
-    ["rates", "relief", "vacation"].includes(s.event) &&
-    (!room.playing ||
-      s.id === room.seat ||
-      s.id === s.players.findIndex((x) => !x.out));
+    seenRound !== s.round &&
+    (["rates", "relief", "vacation"].includes(s.event) || surpriseLosses[s.event]);
   if (!paid && !special) return;
+  if (paid) noticedInstallment = turn;
+  if (special) {
+    if (room.playing) onlineNoticeRound = s.round;
+    else s.roundNoticeSeen = s.round;
+  }
   box.innerHTML =
     (special
       ? "<b>" + happenings[s.event][0] + "</b>" + happenings[s.event][1]
@@ -505,5 +527,6 @@ function showRoundNotice() {
         (p.periods ? p.periods + " taksit kaldı." : "Kredi kapandı.")
       : "");
   box.hidden = false;
+  clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => (box.hidden = true), 4400);
 }

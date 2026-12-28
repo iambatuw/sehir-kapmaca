@@ -58,7 +58,7 @@ Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmay�
 
 Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
 
-Gece gaspında rastgele bir oyuncu en fazla 400 ₺ nakit kaybeder. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
+Gece gaspı, zorla içki parası alınması ve otobüste cüzdan kaybı rastgele bir oyuncunun nakdinden sırasıyla en fazla 400 ₺, 250 ₺ veya 150 ₺ düşürür. Bu olayların, faiz değişikliklerinin ve bayram tatilinin açılır bildirimi tur başına bir kez görünür. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
 
 Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
