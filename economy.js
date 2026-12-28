@@ -153,10 +153,10 @@ const happenings = {
     "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
     "resort",
   ],
-  tax: ["Vergi kesintisi", "Nakdi 2.500 ₺’den ve net serveti 7.500 ₺’den az olanlara %10 vergi uygulandı. Diğer oyuncuların nakdine dilimine göre %8, %10 veya %12 kesinti yapıldı.", "tax"],
+  tax: ["Vergi kesintisi", "Yalnızca olay başladığında sırası gelen oyuncu vergi öder. Nakdi 2.500 ₺’den ve net serveti 7.500 ₺’den azsa oran %10’dur. Diğer durumlarda nakit dilimine göre %8, %10 veya %12 uygulanır.", "tax"],
   quake: [
     "Hafif sarsıntı",
-    "Her yapı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
+    "Sırası gelen oyuncunun her yapısı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
     "hammer",
   ],
   crisis: [
@@ -193,12 +193,12 @@ const happenings = {
   rush: ["Hafta sonu yoğunluğu", "Bu tur tüm kiralar %25 arttı.", "park"],
   robbery: [
     "Gece gaspı",
-    "Gece yürüyüşünde bir grup Koreli genç tarafından bıçakla tehdit edilip gasp edildin. Bu tur sıran başlarken en fazla 400 ₺ kaybedersin.",
+    "Sırası gelen oyuncu gece yürüyüşünde bıçakla tehdit edilip gasp edildi. En fazla 400 ₺ kaybeder.",
     "jail",
   ],
   extortion: [
     "Gece yolunda haraç",
-    "Gece yürüyüşünde senden zorla içki parası aldılar. Bu tur sıran başlarken en fazla 250 ₺ kaybedersin.",
+    "Sırası gelen oyuncudan gece yürüyüşünde zorla içki parası aldılar. En fazla 250 ₺ kaybeder.",
     "jail",
   ],
   lostWallet: [
@@ -208,22 +208,22 @@ const happenings = {
   ],
   streetPosers: [
     "Mahalle artistleri",
-    "Mahalle artistleri seni darp edip paranı aldı. Bir de ‘mahalle aidatı’ dediler. Bu tur sıran başlarken en fazla 300 ₺ kaybedersin.",
+    "Mahalle artistleri sırası gelen oyuncuyu darp edip ‘mahalle aidatı’ aldı. En fazla 300 ₺ kaybeder.",
     "jail",
   ],
   sidewalkScuffle: [
     "Tipli gençlerle arbede",
-    "Bu tur sıran başladığında köşe başındaki tipli gençlerle arbedeye karışır ve nakdinden en fazla 150 ₺ kaybedersin.",
+    "Sırası gelen oyuncu köşe başındaki tipli gençlerle arbedeye karıştı. En fazla 150 ₺ kaybeder.",
     "jail",
   ],
   fakeValet: [
     "Korsan vale",
-    "Arabanı iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Bu tur sıran başlarken en fazla 200 ₺ kaybedersin.",
+    "Sahte vale sırası gelen oyuncudan ‘VIP otopark’ parası alıp kayboldu. En fazla 200 ₺ kesilir.",
     "tax",
   ],
   religiousBudget: [
     "Diyanet ek bütçe istedi",
-    "Diyanet İşleri Başkanlığı ek bütçe istedi. Sıran başladığında 200 ₺ istenir. Nakit yetmezse elindeki kadar ödeyebilir veya özel bütçe kredisi alabilirsin.",
+    "Diyanet İşleri Başkanlığı sırası gelen oyuncudan 200 ₺ istedi. Nakdi yetmezse elindeki kadar ödeyebilir veya özel bütçe kredisi alabilir.",
     "tax",
   ],
   weddingGuest: [
@@ -248,7 +248,7 @@ const happenings = {
   ],
   flooding: [
     "Su baskını",
-    "Yapı bulunan her mülk için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
+    "Sırası gelen oyuncunun yapı bulunan her mülkü için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
     "hammer",
   ],
   streetFest: [
@@ -426,13 +426,13 @@ function beginRound() {
     const payout = id === firstPlayer ? reward || 0 : 0;
     const revenue = assets.reduce((n, k) => n + income(k), 0) + payout;
     let levy = 0;
-    if (s.event === "tax") levy = cashStrapped(id) ? Math.floor(p.cash * 0.10) : Math.floor(
+    if (id === firstPlayer && s.event === "tax") levy = cashStrapped(id) ? Math.floor(p.cash * 0.10) : Math.floor(
       Math.min(p.cash, 8000) * 0.08 +
       Math.min(Math.max(0, p.cash - 8000), 5000) * 0.10 +
       Math.max(0, p.cash - 13000) * 0.12,
     );
-    if (s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
-    if (s.event === "flooding")
+    if (id === firstPlayer && s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
+    if (id === firstPlayer && s.event === "flooding")
       levy = Math.min(
         p.cash,
         150 * properties.filter((i) => structures(i).length > 0).length,
@@ -440,7 +440,7 @@ function beginRound() {
     const cash = revenue - levy + sharedReward;
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
-    if (turnLevies[s.event] && (s.event !== "lostWallet" || id === firstPlayer))
+    if (turnLevies[s.event] && id === firstPlayer)
       row.turnLevyCharged = false;
     if (payout) row.eventCash = payout;
     if (levy) row.eventCash = -levy;
@@ -465,9 +465,8 @@ function beginRound() {
 function collectTurnLevy() {
   const amount = turnLevies[s.event];
   if (!amount) return;
-  const row = s.statement?.find((entry) => entry.id === s.id);
-  if (s.event === "lostWallet" &&
-      (row !== s.statement?.[0] || s.statement.some((entry) => entry.turnLevyCharged))) return;
+  const row = s.statement?.[0];
+  if (row?.id !== s.id || s.statement.some((entry) => entry.turnLevyCharged || entry.budgetCharged)) return;
   if ((row?.turnLevyCharged ?? row?.budgetCharged) !== false) return;
   settleGoals();
   if (s.event === "religiousBudget" && me().cash < amount) {
