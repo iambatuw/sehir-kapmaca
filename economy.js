@@ -1,35 +1,35 @@
 const projects = {
   home: {
     name: "Konut",
-    cost: 650,
+    cost: 600,
     rent: 400,
     income: 0,
     art: '<path fill="#ffe09c" d="M12 54V29l20-18 20 18v25Z"/><path fill="#ff7358" d="M5 28 32 5l27 23-5 7-22-18-22 18Z"/><path fill="#75dcfb" d="M26 54V37h12v17"/>',
   },
   firm: {
     name: "Şirket",
-    cost: 900,
+    cost: 800,
     rent: 200,
     income: 65,
     art: '<path fill="#65d6e5" d="M13 56V14l32-8v50Z"/><path fill="#6995e9" d="M45 56V22h11v34Z"/><path d="M21 22h4m8 0h4M21 32h4m8 0h4M21 42h4m8 0h4M6 56h54"/>',
   },
   factory: {
     name: "Fabrika",
-    cost: 1250,
+    cost: 1100,
     rent: 150,
     income: 130,
     art: '<path fill="#fa8c5e" d="M42 42V6h10l3 36Z"/><path fill="#ffcb55" d="M5 56V30l18-11v12l16-12v12h20v25Z"/><path d="M13 40h5m8 0h5m8 16V41h11v15"/>',
   },
   mall: {
     name: "AVM",
-    cost: 1600,
+    cost: 1400,
     rent: 520,
     income: 50,
     art: '<path fill="#7eddd5" d="M9 26h46v30H9Z"/><path fill="#ff7086" d="M12 9h40l8 17q-6 10-14 1-7 9-14 0-7 9-14 0-7 9-14-1Z"/><path fill="#fff1bc" d="M24 56V37h16v19Z"/><path d="M18 26l4-16m10 16V10m14 16-4-16"/>',
   },
   hotel: {
     name: "Otel",
-    cost: 2100,
+    cost: 1750,
     rent: 850,
     income: 0,
     art: '<path fill="#f9abbe" d="M12 56V15h40v41Z"/><path fill="#fee089" d="M7 15h50V6H7Z"/><path d="M21 23h3m7 0h3m7 0h3M21 32h3m7 0h3m7 0h3"/><path fill="#ffe093" d="M25 56V43h14v13Z"/>',
@@ -133,9 +133,10 @@ function contribution(k) {
       : 1)
   );
 }
+const buildingCostStep = 300;
 function cost(k, i) {
   const location = (tiles[i].price - 500) / 4;
-  const stage = 350 * structures(i).length;
+  const stage = buildingCostStep * structures(i).length;
   return (
     projects[k].cost +
     location +

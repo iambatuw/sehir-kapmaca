@@ -57,15 +57,15 @@ Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmay�
 
 Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
 
-Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Aynı arsada ikinci yapı 350 ₺, üçüncü yapı 700 ₺ daha pahalıdır. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
+Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Aynı arsada ikinci yapı 300 ₺, üçüncü yapı 600 ₺ daha pahalıdır. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |
 | --- | ---: | ---: | ---: |
-| Konut | 650 ₺ | 400 ₺ | 0 ₺ |
-| Şirket | 900 ₺ | 200 ₺ | 65 ₺ |
-| Fabrika | 1.250 ₺ | 150 ₺ | 130 ₺ |
-| AVM | 1.600 ₺ | 520 ₺ | 50 ₺ |
-| Otel | 2.100 ₺ | 850 ₺ | 0 ₺ |
+| Konut | 600 ₺ | 400 ₺ | 0 ₺ |
+| Şirket | 800 ₺ | 200 ₺ | 65 ₺ |
+| Fabrika | 1.100 ₺ | 150 ₺ | 130 ₺ |
+| AVM | 1.400 ₺ | 520 ₺ | 50 ₺ |
+| Otel | 1.750 ₺ | 850 ₺ | 0 ₺ |
 
 Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
