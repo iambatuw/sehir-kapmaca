@@ -71,9 +71,9 @@ Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa 
 | Fabrika | 1.100 ₺ | 150 ₺ | 130 ₺ |
 | AVM | 1.400 ₺ | 520 ₺ | 50 ₺ |
 | Otel | 1.750 ₺ | 850 ₺ | 0 ₺ |
-| Kafe | 750 ₺ | 90 ₺ | 105 ₺ |
-| Klinik | 1.200 ₺ | 300 ₺ | 90 ₺ |
-| Stadyum | 1.550 ₺ | 450 ₺ | 110 ₺ |
+| Kafe | 850 ₺ | 90 ₺ | 105 ₺ |
+| Klinik | 1.350 ₺ | 300 ₺ | 90 ₺ |
+| Stadyum | 1.750 ₺ | 450 ₺ | 110 ₺ |
 
 Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
