@@ -136,22 +136,22 @@ const happenings = {
   rush: ["Hafta sonu yoğunluğu", "Bu tur tüm kiralar %25 arttı.", "park"],
   robbery: [
     "Gece gaspı",
-    "Gece yürüyüşündeki bir oyuncu bir grup Koreli genç tarafından bıçakla tehdit edilerek gasp edildi. Oyuncu en fazla 400 ₺ kaybetti.",
+    "Gece yürüyüşünde bir grup Koreli genç tarafından bıçakla tehdit edilip gasp edildin. Bu tur sıran başlarken en fazla 400 ₺ kaybedersin.",
     "jail",
   ],
   extortion: [
     "Gece yolunda haraç",
-    "Gece yürüyüşündeki bir oyuncudan içki parası istediler ve parasını zorla aldılar. Kayıp en fazla 250 ₺.",
+    "Gece yürüyüşünde senden zorla içki parası aldılar. Bu tur sıran başlarken en fazla 250 ₺ kaybedersin.",
     "jail",
   ],
   lostWallet: [
     "Gece otobüsünde kayıp cüzdan",
-    "Bir oyuncu gece otobüsünde cüzdanını kaybetti. Kayıp en fazla 150 ₺.",
+    "Gece otobüsünde cüzdanını kaybettin. Bu tur sıran başlarken en fazla 150 ₺ kaybedersin.",
     "tax",
   ],
   streetPosers: [
     "Mahalle artistleri",
-    "Kendini mahallenin sahibi sanan bir grup genç bir oyuncuyu darp edip parasını aldı. Bir de ‘mahalle aidatı’ dediler. Kayıp en fazla 300 ₺.",
+    "Mahalle artistleri seni darp edip paranı aldı. Bir de ‘mahalle aidatı’ dediler. Bu tur sıran başlarken en fazla 300 ₺ kaybedersin.",
     "jail",
   ],
   sidewalkScuffle: [
@@ -161,7 +161,7 @@ const happenings = {
   ],
   fakeValet: [
     "Korsan vale",
-    "Bir oyuncunun arabasını iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Kayıp en fazla 200 ₺.",
+    "Arabanı iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Bu tur sıran başlarken en fazla 200 ₺ kaybedersin.",
     "tax",
   ],
   religiousBudget: [
@@ -200,17 +200,20 @@ const happenings = {
     "clinic",
   ],
 };
-const surpriseCash = {
-  robbery: -400,
-  extortion: -250,
-  lostWallet: -150,
-  streetPosers: -300,
-  fakeValet: -200,
+const surpriseRewards = {
   weddingGuest: 500,
   danceContest: 350,
   lostCat: 250,
 };
-const turnLevies = { religiousBudget: 350, sidewalkScuffle: 150 };
+const turnLevies = {
+  robbery: 400,
+  extortion: 250,
+  lostWallet: 150,
+  streetPosers: 300,
+  fakeValet: 200,
+  religiousBudget: 350,
+  sidewalkScuffle: 150,
+};
 function currentInterestRate() {
   const event = interestEvents[s.event];
   return event ? (s.interestRate ?? event.legacy) : normalLoanRate;
@@ -264,12 +267,10 @@ function beginRound() {
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
-  const surprise = surpriseCash[s.event];
+  const reward = surpriseRewards[s.event];
   let surprisePlayer;
-  if (surprise) {
-    const candidates = s.players.flatMap((p, id) =>
-      !p.out && (surprise > 0 || p.cash > 0) ? [id] : [],
-    );
+  if (reward) {
+    const candidates = s.players.flatMap((p, id) => p.out ? [] : [id]);
     if (candidates.length) surprisePlayer = candidates[random(candidates.length)];
   }
   s.statement = [];
@@ -277,8 +278,8 @@ function beginRound() {
     if (p.out) return;
     const properties = owned(id);
     const assets = properties.flatMap(structures);
-    const payout = id === surprisePlayer ? surprise : 0;
-    const revenue = assets.reduce((n, k) => n + income(k), 0) + Math.max(0, payout);
+    const revenue = assets.reduce((n, k) => n + income(k), 0) +
+      (id === surprisePlayer ? reward : 0);
     let levy = 0;
     if (s.event === "tax") levy = Math.floor(p.cash * 0.08);
     if (s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
@@ -287,7 +288,6 @@ function beginRound() {
         p.cash,
         150 * properties.filter((i) => structures(i).length > 0).length,
       );
-    if (payout < 0) levy = Math.min(p.cash, -payout);
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
@@ -356,7 +356,7 @@ function showEvent() {
         })),
         390,
       );
-    if (["bonus", "fair", "export"].includes(s.event) || surpriseCash[s.event] > 0)
+    if (["bonus", "fair", "export"].includes(s.event) || surpriseRewards[s.event])
       motion(
         b.querySelector("svg"),
         [
@@ -580,7 +580,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (["rates", "relief", "vacation"].includes(s.event) || surpriseCash[s.event] || turnLevies[s.event]);
+    (["rates", "relief", "vacation"].includes(s.event) || surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {
