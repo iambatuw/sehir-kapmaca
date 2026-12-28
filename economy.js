@@ -218,7 +218,7 @@ const happenings = {
   ],
   religiousBudget: [
     "Diyanet ek bütçe istedi",
-    "Diyanet İşleri Başkanlığı ek bütçe istedi. Bu tur sıran başladığında nakdinden en fazla 350 ₺ kesilir.",
+    "Diyanet İşleri Başkanlığı ek bütçe istedi. Sıran başladığında 350 ₺ istenir. Nakit yetmezse elindeki kadar ödeyebilir veya özel bütçe kredisi alabilirsin.",
     "tax",
   ],
   weddingGuest: [
@@ -460,7 +460,15 @@ function collectTurnLevy() {
   const row = s.statement?.find((entry) => entry.id === s.id);
   if ((row?.turnLevyCharged ?? row?.budgetCharged) !== false) return;
   settleGoals();
+  if (s.event === "religiousBudget" && me().cash < amount) {
+    requestPayment({ amount, title: "Diyanet ek bütçe kesintisi", budgetLevy: true });
+    return true;
+  }
   const levy = Math.min(me().cash, amount);
+  applyTurnLevy(levy);
+}
+function applyTurnLevy(levy) {
+  const row = s.statement.find((entry) => entry.id === s.id);
   row.turnLevyCharged = true;
   row.eventCash = -levy;
   row.levy += levy;

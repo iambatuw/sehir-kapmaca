@@ -803,16 +803,25 @@ function requestPayment(payment) {
 function showPayment() {
   const pending = s.pendingPayment;
   if (pending.help) return showInstallmentHelp(pending);
+  if (pending.budgetOffer) return showBudgetLoan(pending);
   const p = me();
   const shortage = pending.amount - p.cash;
   const saleValue = (i) => (s.liens?.[i] ? 0 : propertyValue(i) / 2);
   const properties = owned(s.id).filter((i) => saleValue(i) > 0);
   const blocked = loanBlock(p);
-  const canBorrow = !blocked;
-  const canDefer = pending.installment && !p.loanDeferred;
+  const canBorrow = !pending.budgetLevy && !blocked;
+  const canDefer = pending.installment === true && !p.loanDeferred;
   const canAsk = pending.installment && installmentHelpers(pending).length;
   const canPledge = properties.some(canMortgage);
-  const buttons = [["İflas et", () => finishPayment(pending)]];
+  const buttons = pending.budgetLevy
+    ? [
+        ["Elindeki kadar öde", () => finishBudgetLevy(Math.min(p.cash, pending.amount))],
+        ["Özel kredi tutarını seç", () => {
+          pending.budgetOffer = true;
+          showPayment();
+        }, true],
+      ]
+    : [["İflas et", () => finishPayment(pending)]];
   if (canBorrow)
     buttons.push([
       "Acil kredi al · " + money(shortage),
@@ -840,7 +849,7 @@ function showPayment() {
         delete s.pendingPayment;
         log("kredi taksitini erteledi.");
         close();
-        startTurn();
+        collectBudgetInstallments();
       },
       !properties.length,
     ]);
@@ -884,12 +893,14 @@ function showPayment() {
           properties.map((i) => `<option value="${i}">${tiles[i].name} · ${money(saleValue(i))}</option>`).join("") +
           '</select></label><p>Satışta arsa ve yapıların toplam değerinin yarısını alırsın.</p>'
         : "<p>Satıştan nakit sağlayacak mülkün yok.</p>") +
-      (canBorrow
+      (pending.budgetLevy
+        ? "<p>Kesinti için açığın kadar veya daha yüksek tutarda özel kredi alabilirsin. Geri ödeme aldığın tutarın 5 katıdır.</p>"
+        : canBorrow
         ? `<p>Acil kredi açığın kadar verilir. En fazla beş taksitte toplam ${money(emergencyRepayment(shortage))} geri ödersin. Toplam faiz %125, geri ödeme tam liraya yuvarlanır.</p>`
         : `<p>${blocked}</p>`) +
       (canDefer ? `<p>Kredi başına bir kez erteleyebilirsin. Sonraki sırandaki taksite ${money(lateFee)} gecikme bedeli eklenir.</p>` : "") +
       (canPledge ? "<p>Boş arsayı ipotek ederek arsa bedelinin yarısı kadar nakit alabilirsin.</p>" : "") +
-      "<p>İflas edersen elenirsin ve kalan mülklerin bankaya döner.</p>",
+      (pending.budgetLevy ? "" : "<p>İflas edersen elenirsin ve kalan mülklerin bankaya döner.</p>"),
     buttons,
     "",
     true,
@@ -904,6 +915,51 @@ function showPayment() {
     };
     select.onchange();
   } else modal.querySelector(".row .gold")?.focus();
+}
+function showBudgetLoan(pending) {
+  const p = me();
+  const min = Math.ceil(pending.amount - p.cash);
+  const max = Math.floor((Number.MAX_SAFE_INTEGER - p.cash - debt(s.id)) / budgetLoanMultiplier);
+  show(
+    "Özel bütçe kredisi",
+    `<p>Kredi tutarını seç. Aldığın paranın 5 katını sonraki beş sıranda ödersin.</p>
+    <label for="budgetPrincipal">Kredi tutarı (₺)</label>
+    <input id="budgetPrincipal" type="number" min="${min}" max="${max}" step="1" value="${min}" required>
+    <p id="budgetLoanTotal"></p>`,
+    [
+      ["Geri", () => {
+        delete pending.budgetOffer;
+        showPayment();
+      }],
+      ["Krediyi onayla", () => {
+        const input = $("#budgetPrincipal");
+        if (s.pendingPayment !== pending || !pending.budgetOffer || !input.reportValidity()) return;
+        const principal = input.valueAsNumber;
+        (p.budgetLoans ??= []).push({
+          balance: principal * budgetLoanMultiplier,
+          periods: loanPeriods,
+          firstRound: s.round + 1,
+        });
+        p.cash += principal;
+        requestPayment(pending);
+      }, true],
+    ],
+    "",
+    true,
+  );
+  const input = $("#budgetPrincipal");
+  input.oninput = () => {
+    $("#budgetLoanTotal").textContent = input.validity.valid
+      ? `Toplam geri ödeme ${money(input.valueAsNumber * budgetLoanMultiplier)} · 5 taksit × ${money(input.valueAsNumber)}`
+      : `En az ${money(min)} gir.`;
+  };
+  input.oninput();
+}
+function finishBudgetLevy(paid) {
+  delete s.pendingPayment;
+  close();
+  applyTurnLevy(paid);
+  collectRegularInstallment();
 }
 function installmentHelpers(pending) {
   return s.players.flatMap((p, id) =>
@@ -964,7 +1020,8 @@ function showInstallmentHelp(pending) {
   );
   modal.dataset.actor = donor;
 }
-function finishPayment({ amount, to = -1, message, installment, property }) {
+function finishPayment({ amount, to = -1, message, installment, property, budgetLevy }) {
+  if (budgetLevy) return finishBudgetLevy(amount);
   const p = me();
   const paid = Math.max(0, Math.min(amount, p.cash));
   delete s.pendingPayment;
@@ -985,8 +1042,9 @@ function finishPayment({ amount, to = -1, message, installment, property }) {
   if (!installment)
     return end(p.out ? "iflas etti." : s.rentReceipt || message, s.id, to >= 0 && !p.out ? null : -paid, to);
   close();
-  recordInstallment(paid);
-  if (!p.out) return startTurn();
+  if (installment === "budget") recordBudgetInstallment(paid);
+  else recordInstallment(paid);
+  if (!p.out) return installment === "budget" ? startTurn() : collectBudgetInstallments();
   log("iflas etti.", s.id, -paid);
   if (s.players.filter((player) => !player.out).length === 1) return results();
   next();
@@ -1297,10 +1355,12 @@ function next() {
       beginRound();
     }
   } while (me().out);
-  collectTurnLevy();
+  if (!collectTurnLevy()) collectRegularInstallment();
+}
+function collectRegularInstallment() {
   if (me().prepaidInstallment) {
     delete me().prepaidInstallment;
-    return startTurn();
+    return collectBudgetInstallments();
   }
   if (me().loan)
     return requestPayment({
@@ -1308,6 +1368,12 @@ function next() {
       title: me().loanLateFee ? "Kredi taksiti ve gecikme bedeli" : "Kredi taksiti",
       installment: true,
     });
+  collectBudgetInstallments();
+}
+function collectBudgetInstallments() {
+  const amount = (me().budgetLoans || []).reduce((sum, loan) => sum + budgetInstallment(loan), 0);
+  if (amount)
+    return requestPayment({ amount, title: "Özel bütçe kredisi taksiti", installment: "budget" });
   startTurn();
 }
 function startTurn() {

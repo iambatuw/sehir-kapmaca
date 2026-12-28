@@ -50,6 +50,7 @@ function assignGoals() {
 function debt(id) {
   return (
     (s.players[id].loan || 0) + (s.players[id].loanLateFee || 0) +
+    (s.players[id].budgetLoans || []).reduce((total, loan) => total + loan.balance, 0) +
     owned(id).reduce((a, i) => a + (s.liens?.[i] || 0), 0)
   );
 }
@@ -121,6 +122,27 @@ const loanCooldown = 2;
 const lateFee = 150;
 const earlyInstallmentDiscount = 50;
 const emergencyRepayment = (principal) => Math.ceil(principal * 2.25);
+const budgetLoanMultiplier = 5;
+function budgetInstallment(loan, round = s.round) {
+  return loan.firstRound <= round ? Math.ceil(loan.balance / loan.periods) : 0;
+}
+function recordBudgetInstallment(paid) {
+  const p = me();
+  p.budgetLoans = p.budgetLoans.flatMap((loan) => {
+    const due = budgetInstallment(loan);
+    if (!due) return [loan];
+    loan.balance -= due;
+    loan.periods--;
+    return loan.balance ? [loan] : [];
+  });
+  p.payment = { round: s.round, paid: paid + (p.payment?.round === s.round ? p.payment.paid : 0) };
+  const row = s.statement?.find((entry) => entry.id === s.id);
+  if (row) {
+    row.installment = (row.installment || 0) + paid;
+    row.cash -= paid;
+  }
+  log("özel bütçe kredisi taksitini ödedi.", s.id, -paid);
+}
 function loanBlock(p) {
   if (p.loan) return "Aktif kredin var.";
   if (s.round < (p.nextLoanRound ?? 0))
@@ -256,6 +278,7 @@ function transact(op) {
 function bank() {
   const options = bankOps();
   const rate = currentInterestRate();
+  const budgetDue = (me().budgetLoans || []).reduce((sum, loan) => sum + budgetInstallment(loan, s.round + 1), 0);
   show(
     "Banka",
     identity(s.id) +
@@ -268,6 +291,7 @@ function bank() {
         ? `Vadendeki taksit ${money(payment(me()))}.`
         : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
+      (budgetDue ? `<p>Sıradaki özel bütçe kredisi taksiti ${money(budgetDue)}.</p>` : "") +
       (loanBlock(me()) ? `<p>${loanBlock(me())}</p>` : "") +
       (me().prepaidInstallment ? "<p>Bir sonraki taksitin ödendi.</p>" : "") +
       options
