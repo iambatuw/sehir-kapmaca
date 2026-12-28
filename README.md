@@ -43,6 +43,7 @@ Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel 
 - Diyanet ek bütçe kesintisinde nakit yetmezse mevcut nakdinizi ödeyebilir veya en az açık tutarı kadar özel kredi alabilirsiniz. Tutarı siz belirlersiniz. Örneğin 5 ₺ kredi sonraki beş sırada 5’er ₺, toplam 25 ₺ olarak tahsil edilir. Özel kredi aktif banka kredisine ek olarak alınabilir.
 - Her oyuncunun ayrı bir görevi vardır. Tek bilgisayarda görevini açmadan önce ekranı diğerlerinden sakla. Çevrimiçi maçlarda oda sahibinin tarayıcısı hakemdir ve tüm görevleri tutar. Konuklara maç bitene kadar yalnızca kendi görevleri gönderilir.
 - Gizli hedef ilk kez tamamlandığında oyuncunun nakit bakiyesine hemen 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak ödemenin durumunu, kira, yapı, ihale ve borç bilgilerini görebilirsin.
+- Yeni maçta oyunculara birbirinden farklı gizli hedefler dağıtılır. Oyuncuların en az yarısı etkin haritada belirli bir şehri edinmeye çalışır. Şehir hedefi satın alma, ihale veya takasla tamamlanabilir. Diğer hedefler arasında kafe zinciri kurmak ve bir tatil bölgesiyle birlikte şehir edinmek bulunur.
 
 ## Sürpriz ihale
 

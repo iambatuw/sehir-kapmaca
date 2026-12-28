@@ -36,16 +36,37 @@ const tasks = [
     2,
     (i) => new Set(owned(i).flatMap(structures)).size,
   ],
+  [
+    "Mahalle kliniği",
+    "Bir şehrinde hem klinik hem konut bulundur.",
+    1,
+    (id) => Number(owned(id).some((i) => structures(i).includes("clinic") && structures(i).includes("home"))),
+  ],
+  [
+    "Kafe zinciri",
+    "İki farklı şehrinde en az birer kafe bulundur.",
+    2,
+    (id) => owned(id).filter((i) => structures(i).includes("cafe")).length,
+  ],
+  [
+    "Sahil yatırımcısı",
+    "Bir tatil bölgesine ve en az bir normal şehre aynı anda sahip ol.",
+    2,
+    (id) => Number(beachCount(id) > 0) + Number(owned(id).some((i) => !tiles[i].resort)),
+  ],
 ];
+function pickGoal(bag) {
+  return bag.splice(crypto.getRandomValues(new Uint32Array(1))[0] % bag.length, 1)[0];
+}
 function assignGoals() {
-  const bag = tasks.map((_, i) => i);
-  s.goals = s.players.map(
-    () =>
-      bag.splice(
-        crypto.getRandomValues(new Uint32Array(1))[0] % bag.length,
-        1,
-      )[0],
+  const general = tasks.map((_, id) => id);
+  const cities = tiles.flatMap((tile, city) =>
+    !tile.type && !tile.resort && tile.price <= 1500 ? [{ city }] : [],
   );
+  const goals = s.players.map((_, id) =>
+    pickGoal(id < Math.ceil(s.players.length / 2) ? cities : general),
+  );
+  s.goals = s.players.map(() => pickGoal(goals));
 }
 function debt(id) {
   return (
@@ -55,8 +76,15 @@ function debt(id) {
   );
 }
 function goal(id) {
-  const [title, text, target, metric] = tasks[s.goals[id]],
-    value = metric(id);
+  const assigned = s.goals[id];
+  const city = assigned?.city;
+  const [title, text, target, metric] = city === undefined ? tasks[assigned] : [
+    tiles[city].name + " senin olsun",
+    tiles[city].name + " mülkünü edin. Satın alma, ihale veya takasla alabilirsin.",
+    1,
+    (player) => Number(s.owner[city] === player),
+  ];
+  const value = metric(id);
   return {
     title,
     text,
