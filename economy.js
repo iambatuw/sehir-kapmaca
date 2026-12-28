@@ -156,7 +156,7 @@ const happenings = {
   ],
   sidewalkScuffle: [
     "Tipli gençlerle arbede",
-    "Köşe başındaki tipli gençler bir oyuncuya saldırdı. Arbedede oyuncunun cebinden en fazla 150 ₺ eksildi.",
+    "Bu tur sıran başladığında köşe başındaki tipli gençlerle arbedeye karışır ve nakdinden en fazla 150 ₺ kaybedersin.",
     "jail",
   ],
   fakeValet: [
@@ -205,12 +205,12 @@ const surpriseCash = {
   extortion: -250,
   lostWallet: -150,
   streetPosers: -300,
-  sidewalkScuffle: -150,
   fakeValet: -200,
   weddingGuest: 500,
   danceContest: 350,
   lostCat: 250,
 };
+const turnLevies = { religiousBudget: 350, sidewalkScuffle: 150 };
 function currentInterestRate() {
   const event = interestEvents[s.event];
   return event ? (s.interestRate ?? event.legacy) : normalLoanRate;
@@ -291,7 +291,7 @@ function beginRound() {
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
-    if (s.event === "religiousBudget") row.budgetCharged = false;
+    if (turnLevies[s.event]) row.turnLevyCharged = false;
     s.statement.push(row);
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
@@ -304,17 +304,18 @@ function beginRound() {
     "round",
   );
 }
-function collectTurnBudget() {
-  if (s.event !== "religiousBudget") return;
+function collectTurnLevy() {
+  const amount = turnLevies[s.event];
+  if (!amount) return;
   const row = s.statement?.find((entry) => entry.id === s.id);
-  if (row?.budgetCharged !== false) return;
+  if ((row?.turnLevyCharged ?? row?.budgetCharged) !== false) return;
   settleGoals();
-  const levy = Math.min(me().cash, 350);
-  row.budgetCharged = true;
+  const levy = Math.min(me().cash, amount);
+  row.turnLevyCharged = true;
   row.levy += levy;
   row.cash -= levy;
   me().cash -= levy;
-  if (levy) log("Diyanet bütçe kesintisi", s.id, -levy);
+  if (levy) log(happenings[s.event][0] + " · kesinti", s.id, -levy);
 }
 function bulletin() {
   const [title, text, picture] = eventDetails();
@@ -579,7 +580,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (["rates", "relief", "vacation", "religiousBudget"].includes(s.event) || surpriseCash[s.event]);
+    (["rates", "relief", "vacation"].includes(s.event) || surpriseCash[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {

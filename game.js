@@ -1137,7 +1137,7 @@ function next() {
       beginRound();
     }
   } while (me().out);
-  collectTurnBudget();
+  collectTurnLevy();
   if (me().loan)
     return requestPayment({
       amount: payment(me(), currentInterestRate()),
