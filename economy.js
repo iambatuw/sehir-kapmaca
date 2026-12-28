@@ -228,6 +228,20 @@ function eventDetails() {
   const rate = currentInterestRate();
   return [title, `Bu tur faiz %${rate}. Kredi taksiti ${money(installmentAtRate(rate))}.`, picture];
 }
+function eventCashMessage(row) {
+  const name = s.players[row.id].name;
+  if (row.eventCash > 0) return `${name} ${money(row.eventCash)} kazandı.`;
+  if (row.eventCash < 0) return `${name} ${money(-row.eventCash)} kaybetti.`;
+  return `${name} için kesinti yapılmadı.`;
+}
+function eventCashRows() {
+  return (s.statement || []).filter((row) => row.eventCash !== undefined);
+}
+function eventCashSummary() {
+  const rows = eventCashRows();
+  const row = rows.find((entry) => entry.id === s.id) ?? rows.at(-1);
+  return row ? eventCashMessage(row) : "";
+}
 function stamp(key) {
   return key === "resort" ? resortIcon : icons[key] || svg(projects[key].art);
 }
@@ -279,18 +293,17 @@ function beginRound() {
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
   const reward = surpriseRewards[s.event];
-  let surprisePlayer;
-  if (reward) {
-    const candidates = s.players.flatMap((p, id) => p.out ? [] : [id]);
-    if (candidates.length) surprisePlayer = candidates[random(candidates.length)];
-  }
+  // The round can start on an eliminated seat before next() advances to the first player.
+  const rewardPlayer = reward
+    ? s.players.findIndex((p, id) => id >= s.id && !p.out)
+    : -1;
   s.statement = [];
   s.players.forEach((p, id) => {
     if (p.out) return;
     const properties = owned(id);
     const assets = properties.flatMap(structures);
-    const revenue = assets.reduce((n, k) => n + income(k), 0) +
-      (id === surprisePlayer ? reward : 0);
+    const payout = id === rewardPlayer ? reward : 0;
+    const revenue = assets.reduce((n, k) => n + income(k), 0) + payout;
     let levy = 0;
     if (s.event === "tax") levy = Math.floor(p.cash * 0.08);
     if (s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
@@ -303,12 +316,20 @@ function beginRound() {
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
     if (turnLevies[s.event]) row.turnLevyCharged = false;
+    if (payout) row.eventCash = payout;
+    if (levy) row.eventCash = -levy;
+    if (s.event === "bonus") row.eventCash = 350;
+    if (s.event === "healthDrive" || s.event === "fair" || s.event === "streetFest" || s.event === "export") {
+      const extraIncome = assets.reduce((total, kind) => total + income(kind) - projects[kind].income, 0);
+      if (extraIncome) row.eventCash = extraIncome;
+    }
     s.statement.push(row);
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
   const [title, text] = eventDetails();
+  const outcome = eventCashSummary();
   log(
-    title + " · " + text,
+    title + " · " + text + (outcome ? " " + outcome : ""),
     -1,
     null,
     -1,
@@ -323,6 +344,7 @@ function collectTurnLevy() {
   settleGoals();
   const levy = Math.min(me().cash, amount);
   row.turnLevyCharged = true;
+  row.eventCash = -levy;
   row.levy += levy;
   row.cash -= levy;
   me().cash -= levy;
@@ -336,6 +358,16 @@ function bulletin() {
     undefined,
   );
   modal.insertAdjacentHTML("afterbegin", stamp(picture));
+  const rows = eventCashRows();
+  if (rows.length) {
+    const outcomes = document.createElement("ul");
+    for (const row of rows) {
+      const item = document.createElement("li");
+      item.textContent = eventCashMessage(row);
+      outcomes.append(item);
+    }
+    modal.querySelector("table").before(outcomes);
+  }
   modal.classList.add("report");
 }
 function motion(element, frames, ms = 500) {
@@ -352,7 +384,10 @@ function showEvent() {
     title +
     "</b><small>" +
     text +
-    "</small></span><strong>›</strong>";
+    "</small><small class=\"event-cash\"></small></span><strong>›</strong>";
+  const outcome = b.querySelector(".event-cash");
+  outcome.textContent = eventCashSummary();
+  outcome.hidden = !outcome.textContent;
   b.onclick = lock(bulletin);
   if (lastEvent !== s.round + s.event) {
     motion(b, [
@@ -601,7 +636,7 @@ function showRoundNotice() {
   const [title, text] = eventDetails();
   box.innerHTML =
     (special
-      ? "<b>" + title + "</b>" + text
+      ? "<b>" + title + "</b><span data-event-notice></span>"
       : "") +
     (paid
       ? "<b>" +
@@ -611,6 +646,8 @@ function showRoundNotice() {
         " kredi taksiti</b>" +
         (p.periods ? p.periods + " taksit kaldı." : "Kredi kapandı.")
       : "");
+  if (special)
+    box.querySelector("[data-event-notice]").textContent = [text, eventCashSummary()].filter(Boolean).join(" ");
   box.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => (box.hidden = true), 4400);
