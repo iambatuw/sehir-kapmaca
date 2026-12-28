@@ -755,12 +755,12 @@ let cards = mapCards(local);
 function chanceBalance(id = s.id) {
   const cash = s.players[id].cash, wealth = worth(id);
   if (cash >= 13000 || wealth >= 18000)
-    return { lossWeight: 6, gainWeight: 1, lossExtra: 0.5, gainScale: 0.8 };
+    return { lossWeight: 3, gainWeight: 2, lossExtra: 0.15 };
   if (cash >= 8000 || wealth >= 12000)
-    return { lossWeight: 5, gainWeight: 1, lossExtra: 0.25, gainScale: 0.9 };
+    return { lossWeight: 3, gainWeight: 2, lossExtra: 0.10 };
   if (cash < 2500 && wealth < 7500)
-    return { lossWeight: 2, gainWeight: 2, lossExtra: 0, gainScale: 1 };
-  return { lossWeight: 3, gainWeight: 1, lossExtra: 0, gainScale: 1 };
+    return { lossWeight: 2, gainWeight: 3, lossExtra: 0 };
+  return { lossWeight: 2, gainWeight: 2, lossExtra: 0 };
 }
 function drawChanceCard(balance = chanceBalance()) {
   const pool = cards.flatMap(([, , cash], id) =>
@@ -769,8 +769,13 @@ function drawChanceCard(balance = chanceBalance()) {
   return pool[random(pool.length)];
 }
 function chanceAmount(base, balance) {
-  if (base < 0) return base - Math.min(750, Math.round(-base * balance.lossExtra));
-  return Math.round(base * balance.gainScale);
+  if (base < 0) {
+    const loss = Math.min(-base, 1100);
+    return -loss - Math.min(150, Math.round(loss * balance.lossExtra));
+  }
+  if (!base) return 0;
+  const min = Math.ceil(base * 0.30), max = Math.floor(base * 0.50);
+  return min + random(max - min + 1);
 }
 function returnToBank(i) {
   s.owner[i] = -1;
@@ -1127,9 +1132,11 @@ function resolve() {
     if (s.lot != null && s.owner[s.lot] === -1) return auction(s.lot);
     const [title, text, base, rights = 0] = cards[s.card];
     const cash = s.cardAmount ?? base;
-    const description = cash === base ? text :
-      text.replace(money(Math.abs(base)), money(Math.abs(cash))) +
-        ` Servet dengesiyle bu karttaki ${cash < 0 ? "ödeme" : "ödül"} ${money(Math.abs(cash))} oldu.`;
+    const originalAmount = money(Math.abs(base));
+    const adjustedAmount = money(Math.abs(cash));
+    const description = cash === base ? text : text.includes(originalAmount)
+      ? text.replace(originalAmount, adjustedAmount)
+      : `${text} ${cash < 0 ? "Bu kartın ödemesi" : "Kazandığın tutar"} ${adjustedAmount}.`;
     return done(title, description, () => {
       p.rights += rights;
       const message = "Şans · " + title + (rights ? " · " + rights + " yıkım hakkı" : "");

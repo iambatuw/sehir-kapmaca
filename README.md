@@ -67,9 +67,9 @@ Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması
 
 İlk turdan sonra, oyunda en az bir yapı varsa her turun başında %1 ihtimalle yerel deprem olur. Yapı sahipleri arasından yapılan seçimde net serveti en yüksek olanların ağırlığı 5, diğerlerinin 4’tür. Oyuncunun yapılı mülklerinden biri depremin merkezi olur ve yalnızca o mülkteki bir yapı yıkılır. Olay kartında şehir, oyuncu ve yapı adı görünür.
 
-Şans kartlarında düğünden 2.000 ₺ kazanabilir veya salonun 1.500 ₺ kaporasını ödemek zorunda kalabilirsiniz. Nakit yetmezse ödeme ekranı açığı ve kapatma seçeneklerini gösterir.
+Şans kartlarının para ödülleri eski tutarın %30–50’si arasında rastgele seçilir. Örneğin düğün kartı 600–1.000 ₺ verir. Bir kayıp kartının taban ödemesi en fazla 1.100 ₺’dir. Nakit yetmezse ödeme ekranı açığı ve kapatma seçeneklerini gösterir.
 
-Şans kartı çekildiğinde kayıp kartlarının ağırlığı normalde 3, kazanç kartlarının 1’dir. En az 8.000 ₺ nakdi veya 12.000 ₺ net serveti olanlarda kayıp ağırlığı 5’e çıkar. En az 13.000 ₺ nakdi veya 18.000 ₺ net serveti olanlarda ağırlık 6’dır. Bu iki seviyede kayıp tutarı sırasıyla %25 veya %50 artar, ek kayıp 750 ₺ ile sınırlıdır. Kazanç %10 veya %20 azalır. Nakdi 2.500 ₺ ve net serveti 7.500 ₺ altında olanlar için kayıp ve kazanç kartları eşit ağırlıklıdır.
+Şans destesindeki kayıp ve kazanç kartları normalde eşit ağırlıktadır. En az 8.000 ₺ nakdi veya 12.000 ₺ net serveti olanlarda kayıp ağırlığı 2’den 3’e çıkar ve kayıp tutarı %10 artar. En az 13.000 ₺ nakdi veya 18.000 ₺ net serveti olanlarda kayıp tutarı %15 artar. Ek kayıp en fazla 150 ₺’dir. Nakdi 2.500 ₺ ve net serveti 7.500 ₺ altında olanlarda kazanç ağırlığı 2’den 3’e çıkar.
 
 Vergi olayında nakdin ilk 8.000 ₺’sine %8, sonraki 5.000 ₺’sine %10, 13.000 ₺ üzerindeki kısmına %12 vergi uygulanır. İlk turdan sonra, uygun bir sahipli şehir varsa %1 ihtimalle bor veya petrol bulunur. Keşif arsanın taban değerini bir kez %8 artırır. Kaynak mülkle birlikte devredilir ve ayrıntılar şehir kartında görünür.
 
