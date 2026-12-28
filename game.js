@@ -67,13 +67,15 @@ const stripe = (i) => (tiles[i].resort ? resortColor : bands[tiles[i].group]);
 function beachCount(id, owners = s.owner) {
   return resorts.filter((i) => owners[i] === id).length;
 }
+const openingCityPrices = [600, 700, 800, 850, 950];
 let index = 0;
 const tiles = names.map((name, i) => {
   if (resorts.includes(i)) return { name, resort: true, price: 3000 };
   if (labels[name]) return { type: name, name: labels[name] };
   const group = index < 15 ? Math.floor(index / 3) : index < 17 ? 5 : 6;
+  const price = openingCityPrices[index] ?? 500 + 100 * index;
   index++;
-  return { name, group, price: 400 + 100 * index };
+  return { name, group, price };
 });
 
 const colorNames = [

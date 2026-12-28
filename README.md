@@ -10,6 +10,8 @@ Tek bilgisayarda veya çevrimiçi 2–6 kişi için Türkçe şehir ticareti oyu
 
 İki haritada da yedi renk grubu var. Kırmızı, turuncu, sarı, yeşil ve turkuaz üçer mülkten oluşur. Mavi ve mor ikişer mülkten oluşur. Herhangi üç grubun tüm mülklerini aynı anda elinde tutan oyuncu anında kazanır. İpotekli mülkler sahiplikten sayılır. İttifak üyelerinin mülkleri birleştirilmez.
 
+İlk beş şehir sırasıyla 600 ₺, 700 ₺, 800 ₺, 850 ₺ ve 950 ₺. Sonraki şehirlerin fiyatı 1.000 ₺’den başlayarak 100 ₺ adımlarla artar.
+
 Satın alma, ihale ve takas sonunda gruplar yeniden sayılır. Tek takasla iki oyuncu birden hedefi tamamlarsa zaferi paylaşırlar. Oyuncu adına tıklayarak eksik mülkleri ve sahiplerini görebilirsiniz.
 
 ## Tatil bölgeleri ve Serbest rota
