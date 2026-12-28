@@ -101,19 +101,25 @@ function payment(p, event = "normal") {
   if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
   return 300 + 15 * (event === "rates" ? 18 : event === "relief" ? 5 : 9);
 }
-function collectPayment() {
-  const p = me(),
-    due = payment(p, s.event);
-  const paid = charge(due);
+function recordInstallment(paid) {
+  const p = me();
   p.loan -= payment(p);
   p.periods--;
   p.payment = { round: s.round, paid };
-  const row = s.statement.find((x) => x.id === s.id);
+  const row = s.statement?.find((x) => x.id === s.id);
   if (row) {
     row.installment = paid;
     row.cash -= paid;
   }
   log("kredi taksiti ödedi", s.id, -paid);
+}
+const loanPrincipal = 1500;
+function takeLoan() {
+  const p = me();
+  p.cash += loanPrincipal;
+  p.loan = 2175;
+  p.periods = 5;
+  delete p.legacyLoan;
 }
 function bankOps() {
   const p = me(),
@@ -121,7 +127,7 @@ function bankOps() {
   if (!p.loan)
     list.push([
       "loan",
-      1500,
+      loanPrincipal,
       "Kredi al",
       "Gelecek turdan itibaren 5 × 435 ₺. Normal toplam 2.175 ₺.",
     ]);
@@ -163,10 +169,14 @@ function transact(op) {
     !["roll", "end"].includes(s.phase)
   )
     return;
-  const [, amount, label, , i] = item;
+  const [key, amount, label, , i] = item;
+  if (key === "loan") {
+    takeLoan();
+    return endAction("Banka · " + label, s.id, amount);
+  }
   if (i === undefined) {
-    me().loan = amount > 0 ? 2175 : 0;
-    me().periods = amount > 0 ? 5 : 0;
+    me().loan = 0;
+    me().periods = 0;
     delete me().legacyLoan;
   } else {
     s.liens ??= {};
@@ -189,7 +199,7 @@ function bank() {
       (me().legacyLoan && me().loan
         ? "Eski kredin 360 ₺ tutarında sabit taksitlerle ödenir."
         : "Taksit her sıranın başında otomatik kesilir. 300 ₺ anapara ve ilk kredi tutarının %9’u faiz ödersin. Faiz artarsa 570 ₺, düşerse 375 ₺ ödersin.") +
-      " Nakit yetmezse banka mülk satar.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
+      " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       options
         .map(
           ([, amount, title, desc]) =>
@@ -213,7 +223,7 @@ function bank() {
         show(
           title,
           (key === "loan"
-            ? "<p>Faiz olayları taksiti değiştirir. Nakit yetmezse banka mülk satar.</p>"
+            ? "<p>Faiz olayları taksiti değiştirir.</p>"
             : "") +
             "<p>" +
             desc +

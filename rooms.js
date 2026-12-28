@@ -396,11 +396,12 @@ function presence(missing) {
 function lockBoard() {
   const yours = s.id === room.seat;
   const blocked = !yours || room.waiting || room.missing?.length || busy;
-  $("#bank").disabled = !!blocked || s.phase === "over" || me().out;
+  const paymentPending = s.phase === "payment";
+  $("#bank").disabled = !!blocked || paymentPending || s.phase === "over" || me().out;
   $("#roll").disabled = !!blocked && s.phase !== "over";
   $("#build").disabled = !!blocked || !canBuildHere();
   for (const b of document.querySelectorAll("#trade,#pact,#break"))
-    b.disabled = !!blocked || s.phase === "over" || me().out;
+    b.disabled = !!blocked || paymentPending || s.phase === "over" || me().out;
   $(".person:nth-child(" + (room.seat + 1) + ")")?.classList.add("self");
   if (s.phase !== "over" && !s.auction)
     $("#turn").innerHTML =
@@ -435,7 +436,7 @@ function decorateDialog() {
 function syncRoom() {
   room.revision++;
   room.shared = modal.open && s.phase !== "over";
-  if (!room.shared || s.auction || s.sale) room.path = [];
+  if (!room.shared || s.auction || s.sale || s.pendingPayment) room.path = [];
   room.seats.slice(1).forEach((member, index) =>
     send(member.link, {
       type: "state",
@@ -469,6 +470,7 @@ function receiveState(msg) {
   render();
   if (s.auction) auction(s.auction.i);
   else if (s.sale) showSale();
+  else if (s.pendingPayment) showPayment();
   else if (s.phase === "land") resolve();
   else if (s.phase === "over") results();
   else for (const step of msg.path) applyStep(step);

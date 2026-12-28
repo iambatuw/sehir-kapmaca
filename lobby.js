@@ -162,5 +162,6 @@ function playLocal() {
   if (!s.auction && groupLeaders().length) return results();
   if (s.auction) auction(s.auction.i);
   else if (s.sale) showSale();
+  else if (s.pendingPayment) showPayment();
   else if (s.phase === "land") resolve();
 }
