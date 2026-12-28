@@ -142,15 +142,14 @@ function recordBudgetInstallment(paid) {
   }
   log("özel bütçe kredisi taksitini ödedi.", s.id, -paid);
 }
-function loanBlock(p) {
-  return p.loan ? "Aktif kredin var." : "";
-}
 function installmentAtRate(rate) {
   return loanPrincipal / loanPeriods + (loanPrincipal * rate) / 100;
 }
 function payment(p, rate = normalLoanRate) {
   if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
   if (p.emergencyLoan) return Math.floor(p.loan / p.periods);
+  if (p.combinedLoan)
+    return Math.floor(p.loan / p.periods) + installmentAtRate(rate) - installmentAtRate(normalLoanRate);
   return installmentAtRate(rate);
 }
 function recordInstallment(paid, early = false) {
@@ -176,29 +175,36 @@ function closeLoan(p) {
   delete p.nextLoanRound;
   delete p.legacyLoan;
   delete p.emergencyLoan;
+  delete p.combinedLoan;
   delete p.loanDeferred;
   delete p.loanLateFee;
   delete p.prepaidInstallment;
 }
 function takeLoan(principal = loanPrincipal, emergency = false) {
   const p = me();
+  const balance = p.loan || 0;
+  const newDebt = emergency ? emergencyRepayment(principal) : loanPeriods * installmentAtRate(normalLoanRate);
   p.cash += principal;
-  p.loan = emergency ? emergencyRepayment(principal) : loanPeriods * installmentAtRate(normalLoanRate);
-  p.periods = emergency ? Math.min(loanPeriods, p.loan) : loanPeriods;
-  p.emergencyLoan = emergency;
+  p.loan = balance + newDebt;
+  p.periods = Math.min(loanPeriods, p.loan);
+  p.emergencyLoan = emergency || (balance > 0 && !!p.emergencyLoan);
+  p.combinedLoan = balance > 0;
   delete p.legacyLoan;
+  delete p.prepaidInstallment;
 }
 function bankOps() {
   const p = me(),
     list = [];
-  if (!loanBlock(p))
-    list.push([
-      "loan",
-      loanPrincipal,
-      "Kredi al",
-      `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(loanPeriods * installmentAtRate(normalLoanRate))}.`,
-    ]);
-  else if (p.loan) {
+  const normalTotal = loanPeriods * installmentAtRate(normalLoanRate);
+  list.push([
+    "loan",
+    loanPrincipal,
+    "Kredi al",
+    p.loan
+      ? `Mevcut kalan borçla birleşir. Yeni toplam ${money(p.loan + normalTotal + (p.loanLateFee || 0))}, vade ${loanPeriods} sıra.`
+      : `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(normalTotal)}.`,
+  ]);
+  if (p.loan) {
     const discount = p.legacyLoan || p.emergencyLoan ? 0 : earlyInstallmentDiscount;
     const fee = p.loanLateFee || 0;
     if (!p.prepaidInstallment)
@@ -285,10 +291,9 @@ function bank() {
       "</b></div></div><p>" +
       (me().loan && (me().legacyLoan || me().emergencyLoan)
         ? `Vadendeki taksit ${money(payment(me()))}.`
-        : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
+        : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(me().loan ? payment(me(), rate) : installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       (budgetDue ? `<p>Sıradaki özel bütçe kredisi taksiti ${money(budgetDue)}.</p>` : "") +
-      (loanBlock(me()) ? `<p>${loanBlock(me())}</p>` : "") +
       (me().prepaidInstallment ? "<p>Bir sonraki taksitin ödendi.</p>" : "") +
       options
         .map(

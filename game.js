@@ -673,7 +673,7 @@ $("#rules").onclick = () =>
 <p><b>2. Mülklerini geliştir.</b> Her sırasında üzerinde durduğun ve sana ait olan mülkte bir yapı kurabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. İttifak kira indirimini ${money(allianceRentLimit)} ile sınırlar. İki güçlü oyuncu ittifak kuramaz ve mevcut ittifakta ikisi de güçlenirse avantajlar askıya alınır. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse seçtiğin ipoteksiz mülkü yarı değerine satabilir veya boş arsanı ipotek edebilirsin. Krediye uygunsan açığın kadar acil kredi alabilirsin. Acil kredinin toplam faizi %125. Taksit için başka bir oyuncudan yardım isteyebilir veya kredi başına bir kez ${money(lateFee)} gecikme bedeliyle erteleyebilirsin.</p>
-<p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Normal taksit 435 ₺. Faiz olayları o turun taksitini değiştirir. Aktif banka kredin yoksa her tur kredi alabilirsin. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>6. Banka ve görevler.</b> Kredi taksitleri sonraki sıralarının başında ödenir. Tek normal kredinin taksiti 435 ₺. Aktif borcun varken ek kredi alırsan kalan borçla yeni kredi birleşir ve beş yeni taksite bölünür. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -760,13 +760,14 @@ const mapCards = (local) => [
   ],
 ];
 let cards = mapCards(local);
+const cashStrapped = (id) => s.players[id].cash < 2500 && worth(id) < 7500;
 function chanceBalance(id = s.id) {
   const cash = s.players[id].cash, wealth = worth(id);
   if (cash >= 13000 || wealth >= 18000)
     return { lossWeight: 3, gainWeight: 2, lossExtra: 0.15 };
   if (cash >= 8000 || wealth >= 12000)
     return { lossWeight: 3, gainWeight: 2, lossExtra: 0.10 };
-  if (cash < 2500 && wealth < 7500)
+  if (cashStrapped(id))
     return { lossWeight: 2, gainWeight: 3, lossExtra: 0 };
   return { lossWeight: 2, gainWeight: 2, lossExtra: 0 };
 }
@@ -808,8 +809,9 @@ function showPayment() {
   const shortage = pending.amount - p.cash;
   const saleValue = (i) => (s.liens?.[i] ? 0 : propertyValue(i) / 2);
   const properties = owned(s.id).filter((i) => saleValue(i) > 0);
-  const blocked = loanBlock(p);
-  const canBorrow = !pending.budgetLevy && !blocked;
+  const canBorrow = !pending.budgetLevy;
+  const remainingLoan = pending.installment === true
+    ? p.loan - payment(p) : (p.loan || 0) + (p.loanLateFee || 0);
   const canDefer = pending.installment === true && !p.loanDeferred;
   const canAsk = pending.installment && installmentHelpers(pending).length;
   const canPledge = properties.some(canMortgage);
@@ -826,7 +828,8 @@ function showPayment() {
     buttons.push([
       "Acil kredi al · " + money(shortage),
       () => {
-        if (loanBlock(p) || s.pendingPayment !== pending) return;
+        if (s.pendingPayment !== pending) return;
+        if (pending.installment) return finishPayment(pending, shortage);
         takeLoan(shortage, true);
         log("ödeme açığı kadar acil kredi aldı.", s.id, shortage);
         requestPayment(pending);
@@ -896,8 +899,8 @@ function showPayment() {
       (pending.budgetLevy
         ? "<p>Kesinti için açığın kadar veya daha yüksek tutarda özel kredi alabilirsin. Geri ödeme aldığın tutarın 5 katıdır.</p>"
         : canBorrow
-        ? `<p>Acil kredi açığın kadar verilir. En fazla beş taksitte toplam ${money(emergencyRepayment(shortage))} geri ödersin. Toplam faiz %125, geri ödeme tam liraya yuvarlanır.</p>`
-        : `<p>${blocked}</p>`) +
+        ? `<p>Acil kredi açığın kadar verilir. Yeni kredi borcu ${money(emergencyRepayment(shortage))}. Toplam faiz %125, geri ödeme tam liraya yuvarlanır.${remainingLoan > 0 ? ` Birleşen borç ${money(remainingLoan + emergencyRepayment(shortage))} olur.` : ""}</p>`
+        : "") +
       (canDefer ? `<p>Kredi başına bir kez erteleyebilirsin. Sonraki sırandaki taksite ${money(lateFee)} gecikme bedeli eklenir.</p>` : "") +
       (canPledge ? "<p>Boş arsayı ipotek ederek arsa bedelinin yarısı kadar nakit alabilirsin.</p>" : "") +
       (pending.budgetLevy ? "" : "<p>İflas edersen elenirsin ve kalan mülklerin bankaya döner.</p>"),
@@ -1020,12 +1023,12 @@ function showInstallmentHelp(pending) {
   );
   modal.dataset.actor = donor;
 }
-function finishPayment({ amount, to = -1, message, installment, property, budgetLevy }) {
+function finishPayment({ amount, to = -1, message, installment, property, budgetLevy }, credit = 0) {
   if (budgetLevy) return finishBudgetLevy(amount);
   const p = me();
-  const paid = Math.max(0, Math.min(amount, p.cash));
+  const paid = Math.max(0, Math.min(amount, p.cash + credit));
   delete s.pendingPayment;
-  p.cash -= paid;
+  p.cash += credit - paid;
   if (to >= 0) {
     const owner = s.players[to];
     owner.cash += paid;
@@ -1044,6 +1047,10 @@ function finishPayment({ amount, to = -1, message, installment, property, budget
   close();
   if (installment === "budget") recordBudgetInstallment(paid);
   else recordInstallment(paid);
+  if (credit) {
+    takeLoan(credit, true);
+    p.cash -= credit;
+  }
   if (!p.out) return installment === "budget" ? startTurn() : collectBudgetInstallments();
   log("iflas etti.", s.id, -paid);
   if (s.players.filter((player) => !player.out).length === 1) return results();

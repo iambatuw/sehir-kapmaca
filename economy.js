@@ -153,7 +153,7 @@ const happenings = {
     "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
     "resort",
   ],
-  tax: ["Vergi kesintisi", "Nakdin ilk 8.000 ₺’sine %8, sonraki 5.000 ₺’sine %10, 13.000 ₺ üzerindeki kısmına %12 vergi uygulandı.", "tax"],
+  tax: ["Vergi kesintisi", "Nakdi 2.500 ₺’den ve net serveti 7.500 ₺’den az olanlara %10 vergi uygulandı. Diğer oyuncuların nakdine dilimine göre %8, %10 veya %12 kesinti yapıldı.", "tax"],
   quake: [
     "Hafif sarsıntı",
     "Her yapı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -203,7 +203,7 @@ const happenings = {
   ],
   lostWallet: [
     "Gece otobüsünde kayıp cüzdan",
-    "Gece otobüsünde cüzdanını kaybettin. Bu tur sıran başlarken en fazla 150 ₺ kaybedersin.",
+    "Gece otobüsünde cüzdan kayboldu. Olay başladığında sırası gelen oyuncu en fazla 150 ₺ kaybeder.",
     "tax",
   ],
   streetPosers: [
@@ -417,18 +417,16 @@ function beginRound() {
   const reward = surpriseRewards[s.event];
   const sharedReward = sharedRoundRewards[s.event] || 0;
   // The round can start on an eliminated seat before next() advances to the first player.
-  const rewardPlayer = reward
-    ? s.players.findIndex((p, id) => id >= s.id && !p.out)
-    : -1;
+  const firstPlayer = s.players.findIndex((p, id) => id >= s.id && !p.out);
   s.statement = [];
   s.players.forEach((p, id) => {
     if (p.out) return;
     const properties = owned(id);
     const assets = properties.flatMap(structures);
-    const payout = id === rewardPlayer ? reward : 0;
+    const payout = id === firstPlayer ? reward || 0 : 0;
     const revenue = assets.reduce((n, k) => n + income(k), 0) + payout;
     let levy = 0;
-    if (s.event === "tax") levy = Math.floor(
+    if (s.event === "tax") levy = cashStrapped(id) ? Math.floor(p.cash * 0.10) : Math.floor(
       Math.min(p.cash, 8000) * 0.08 +
       Math.min(Math.max(0, p.cash - 8000), 5000) * 0.10 +
       Math.max(0, p.cash - 13000) * 0.12,
@@ -442,7 +440,8 @@ function beginRound() {
     const cash = revenue - levy + sharedReward;
     p.cash += cash;
     const row = { id, revenue, levy, installment: 0, cash };
-    if (turnLevies[s.event]) row.turnLevyCharged = false;
+    if (turnLevies[s.event] && (s.event !== "lostWallet" || id === firstPlayer))
+      row.turnLevyCharged = false;
     if (payout) row.eventCash = payout;
     if (levy) row.eventCash = -levy;
     if (sharedReward) row.eventCash = sharedReward;
@@ -467,6 +466,8 @@ function collectTurnLevy() {
   const amount = turnLevies[s.event];
   if (!amount) return;
   const row = s.statement?.find((entry) => entry.id === s.id);
+  if (s.event === "lostWallet" &&
+      (row !== s.statement?.[0] || s.statement.some((entry) => entry.turnLevyCharged))) return;
   if ((row?.turnLevyCharged ?? row?.budgetCharged) !== false) return;
   settleGoals();
   if (s.event === "religiousBudget" && me().cash < amount) {
