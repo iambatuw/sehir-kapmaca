@@ -169,7 +169,11 @@ const happenings = {
     "Bu tur otellerin kiraya katkısı iki katına çıktı.",
     "hotel",
   ],
-  bonus: ["Belediye desteği", "Herkesin hesabına 350 ₺ yatırıldı.", "gift"],
+  bonus: [
+    "Belediye desteği",
+    "Çorlu Belediye Başkanı Ahmet Sarıkurt oyun içinde aktif oyuncuların her birine 350 ₺ destek verdi.",
+    "gift",
+  ],
   corluSupport: [
     "Çorlu’dan destek · Ahmet Sarıkurt",
     "Çorlu Belediye Başkanı Ahmet Sarıkurt’un oyun içi destek olayı. Oyunda kalan herkese 500 ₺ yatırıldı.",
