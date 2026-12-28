@@ -159,6 +159,21 @@ const happenings = {
     "Bir oyuncunun arabasını iki metre ileri alan sahte vale ‘VIP otopark’ parası alıp kayboldu. Kayıp en fazla 200 ₺.",
     "tax",
   ],
+  weddingGuest: [
+    "Yanlış düğün, doğru takı",
+    "Bir oyuncu yanlışlıkla düğüne girdi. Damadın kuzeni sanıp yakasına 500 ₺ taktılar.",
+    "gift",
+  ],
+  danceContest: [
+    "Halay birincisi",
+    "Ekmek almaya çıkan bir oyuncu mahalle şenliğinde halaya karıştı ve 350 ₺ yarışma ödülü kazandı.",
+    "gift",
+  ],
+  lostCat: [
+    "Kayıp kedi seni buldu",
+    "Bir kedi bir oyuncunun peşine takıldı. Kayıp ilanındaki kedi çıkınca oyuncu 250 ₺ ödül aldı.",
+    "gift",
+  ],
   flooding: [
     "Su baskını",
     "Yapı bulunan her mülk için 150 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -175,12 +190,15 @@ const happenings = {
     "clinic",
   ],
 };
-const surpriseLosses = {
-  robbery: 400,
-  extortion: 250,
-  lostWallet: 150,
-  streetPosers: 300,
-  fakeValet: 200,
+const surpriseCash = {
+  robbery: -400,
+  extortion: -250,
+  lostWallet: -150,
+  streetPosers: -300,
+  fakeValet: -200,
+  weddingGuest: 500,
+  danceContest: 350,
+  lostCat: 250,
 };
 function currentInterestRate() {
   const event = interestEvents[s.event];
@@ -235,20 +253,21 @@ function beginRound() {
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
   else delete s.interestRate;
-  const surpriseLoss = surpriseLosses[s.event];
-  let lossTarget;
-  if (surpriseLoss) {
+  const surprise = surpriseCash[s.event];
+  let surprisePlayer;
+  if (surprise) {
     const candidates = s.players.flatMap((p, id) =>
-      !p.out && p.cash > 0 ? [id] : [],
+      !p.out && (surprise > 0 || p.cash > 0) ? [id] : [],
     );
-    if (candidates.length) lossTarget = candidates[random(candidates.length)];
+    if (candidates.length) surprisePlayer = candidates[random(candidates.length)];
   }
   s.statement = [];
   s.players.forEach((p, id) => {
     if (p.out) return;
     const properties = owned(id);
     const assets = properties.flatMap(structures);
-    const revenue = assets.reduce((n, k) => n + income(k), 0);
+    const payout = id === surprisePlayer ? surprise : 0;
+    const revenue = assets.reduce((n, k) => n + income(k), 0) + Math.max(0, payout);
     let levy = 0;
     if (s.event === "tax") levy = Math.floor(p.cash * 0.08);
     if (s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
@@ -257,7 +276,7 @@ function beginRound() {
         p.cash,
         150 * properties.filter((i) => structures(i).length > 0).length,
       );
-    if (id === lossTarget) levy = Math.min(p.cash, surpriseLoss);
+    if (payout < 0) levy = Math.min(p.cash, -payout);
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
     s.statement.push({ id, revenue, levy, installment: 0, cash });
@@ -311,7 +330,7 @@ function showEvent() {
         })),
         390,
       );
-    if (["bonus", "fair", "export"].includes(s.event))
+    if (["bonus", "fair", "export"].includes(s.event) || surpriseCash[s.event] > 0)
       motion(
         b.querySelector("svg"),
         [
@@ -535,7 +554,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (["rates", "relief", "vacation"].includes(s.event) || surpriseLosses[s.event]);
+    (["rates", "relief", "vacation"].includes(s.event) || surpriseCash[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {
