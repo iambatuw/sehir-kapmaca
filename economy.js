@@ -153,7 +153,11 @@ const happenings = {
     "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
     "resort",
   ],
-  tax: ["Vergi kesintisi", "Yalnızca olay başladığında sırası gelen oyuncu vergi öder. Nakdi 2.500 ₺’den ve net serveti 7.500 ₺’den azsa oran %10’dur. Diğer durumlarda nakit dilimine göre %8, %10 veya %12 uygulanır.", "tax"],
+  tax: [
+    "Vergi kesintisi",
+    "Yalnızca sırası gelen oyuncu vergi öder. Net servetin 10.000 ₺ üzerindeki kısmına ek vergi uygulanır.",
+    "tax",
+  ],
   quake: [
     "Hafif sarsıntı",
     "Sırası gelen oyuncunun her yapısı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -436,11 +440,7 @@ function beginRound() {
     const payout = id === firstPlayer ? reward || 0 : 0;
     const revenue = assets.reduce((n, k) => n + income(k), 0) + payout;
     let levy = 0;
-    if (id === firstPlayer && s.event === "tax") levy = cashStrapped(id) ? Math.floor(p.cash * 0.10) : Math.floor(
-      Math.min(p.cash, 8000) * 0.08 +
-      Math.min(Math.max(0, p.cash - 8000), 5000) * 0.10 +
-      Math.max(0, p.cash - 13000) * 0.12,
-    );
+    if (id === firstPlayer && s.event === "tax") levy = roundTax(id);
     if (id === firstPlayer && s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
     if (id === firstPlayer && s.event === "flooding")
       levy = Math.min(
@@ -471,6 +471,15 @@ function beginRound() {
     -1,
     "round",
   );
+}
+function roundTax(id) {
+  const cash = Math.max(0, s.players[id].cash);
+  if (cashStrapped(id)) return Math.floor(cash * 0.10);
+  const cashTax = Math.min(cash, 8000) * 0.08 +
+    Math.min(Math.max(0, cash - 8000), 5000) * 0.10 +
+    Math.max(0, cash - 13000) * 0.12;
+  const wealthTax = Math.min(Math.max(0, worth(id) - 10000) * 0.10, cash * 0.15);
+  return Math.floor(cashTax + wealthTax);
 }
 function collectTurnLevy() {
   const amount = turnLevies[s.event];
