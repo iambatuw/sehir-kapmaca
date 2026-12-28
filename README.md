@@ -58,7 +58,9 @@ Hapis karesine gelince ücret ödemezsiniz. Sonraki iki sıranızda çift atmay�
 
 Her turun başında ortak bir olay seçilir. Deprem onarımı, vergi kesintisi, kriz, turizm sezonu, belediye desteği, alışveriş festivali, ihracat rekoru, girişim hibesi ve hafta sonu yoğunluğu farklı etkiler yaratır. Tahtadaki olay başlığına tıklayarak kişi başı dökümü açın.
 
-Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Aynı arsada ikinci yapı 300 ₺, üçüncü yapı 600 ₺ daha pahalıdır. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
+Gece gaspında rastgele bir oyuncu en fazla 400 ₺ nakit kaybeder. Su baskınında yapı bulunan her mülk için 150 ₺ onarım gideri çıkar. Mahalle şenliği kafe ve stadyum gelirlerini, sağlık kampanyası ise kliniğin kira katkısını ikiye katlar.
+
+Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa değeri yapı fiyatını 25 ₺ artırır. Arsadaki her mevcut yapı, sıradaki inşaata 300 ₺ ek maliyet getirir. Girişim hibesi şirket maliyetinden 150 ₺ düşürür. Mülk değerine yeni yapılar için ödenen tutar eklenir. Eski kayıtların yapı değerleri korunur.
 
 | Yapı | Taban fiyat | Ek kira | Normal tur geliri |
 | --- | ---: | ---: | ---: |
@@ -67,6 +69,9 @@ Fiyatlar 500 ₺ değerindeki boş arsa için verilmiştir. Her 100 ₺ ek arsa 
 | Fabrika | 1.100 ₺ | 150 ₺ | 130 ₺ |
 | AVM | 1.400 ₺ | 520 ₺ | 50 ₺ |
 | Otel | 1.750 ₺ | 850 ₺ | 0 ₺ |
+| Kafe | 750 ₺ | 90 ₺ | 105 ₺ |
+| Klinik | 1.200 ₺ | 300 ₺ | 90 ₺ |
+| Stadyum | 1.550 ₺ | 450 ₺ | 110 ₺ |
 
 Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira getirir. Tur gelirleri sonraki tur başında mülkün o anki sahibine ödenir. Yıkım hakkı yalnızca Şans kartından kazanılır ve en son kurulan yapıyı kaldırır.
 
@@ -84,7 +89,7 @@ Tekirdağ haritasında her mülkün önerdiği yapı türü 100 ₺ ek kira geti
 - Her oyuncu 5.000 ₺ ile başlar. **Zar at** ile ilerleyin ve geldiğiniz karedeki işlemi tamamlayın. Başlangıçtan her geçişte 2.000 ₺ alın.
 - Bir şehir karesine tıklayarak sahibini ve kirayı görün. Oyuncu satırına tıklayarak serveti ve şehirleri inceleyin.
 - **Ticaret** ile satış veya takas teklif edin. Onay ekranında fareyi teklifin muhatabına verin.
-- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla üç bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
+- **İnşa et** ile üzerinde durduğunuz ve size ait olan şehre en fazla beş bina kurun. **Yıkım** ile kazandığınız haklardan birini kullanıp rakibin bir binasını kaldırın.
 - **Sırayı bitir** ile sonraki oyuncuya geçin. Tüm rakipler iflas ederse son oyuncu kazanır. Tur sınırı varsa ve kimse henüz kazanmadıysa son turdaki en yüksek net servet kazanır.
 
 Kayıt tarayıcıda yerel olarak tutulur. Dosyadan açılan oyun ile yayınlanan site ayrı kayıtlar kullanır. Aynı oyunu birden fazla sekmede açmayın.

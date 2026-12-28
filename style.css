@@ -833,6 +833,13 @@ body.coast {
   width: 1.85cqw;
   height: 1.85cqw;
 }
+.band:has(svg:nth-of-type(4)) {
+  gap: 0.12cqw;
+}
+.band:has(svg:nth-of-type(4)) svg {
+  width: 1.3cqw;
+  height: 1.3cqw;
+}
 #actions button {
   flex-direction: column;
   font-size: clamp(12px, 1vw, 16px);
@@ -847,6 +854,11 @@ body.coast {
 #actions button svg {
   width: 1.65em;
   height: 1.65em;
+}
+#catalog {
+  max-height: min(44svh, 28rem);
+  overflow-y: auto;
+  padding-inline: 4px;
 }
 #catalog button {
   display: flex;
