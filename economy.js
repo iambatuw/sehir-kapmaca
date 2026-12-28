@@ -161,7 +161,7 @@ const happenings = {
   ],
   religiousBudget: [
     "Diyanet ek bütçe istedi",
-    "Oyunda Diyanet İşleri Başkanlığı’nın ek bütçeye ihtiyacı çıktı. Banka rastgele bir oyuncunun nakdinden en fazla 350 ₺ kesti.",
+    "Diyanet İşleri Başkanlığı ek bütçe istedi. Bu tur sıran başladığında nakdinden en fazla 350 ₺ kesilir.",
     "tax",
   ],
   weddingGuest: [
@@ -201,7 +201,6 @@ const surpriseCash = {
   lostWallet: -150,
   streetPosers: -300,
   fakeValet: -200,
-  religiousBudget: -350,
   weddingGuest: 500,
   danceContest: 350,
   lostCat: 250,
@@ -285,7 +284,9 @@ function beginRound() {
     if (payout < 0) levy = Math.min(p.cash, -payout);
     const cash = revenue - levy + (s.event === "bonus" ? 350 : 0);
     p.cash += cash;
-    s.statement.push({ id, revenue, levy, installment: 0, cash });
+    const row = { id, revenue, levy, installment: 0, cash };
+    if (s.event === "religiousBudget") row.budgetCharged = false;
+    s.statement.push(row);
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
   const [title, text] = eventDetails();
@@ -296,6 +297,18 @@ function beginRound() {
     -1,
     "round",
   );
+}
+function collectTurnBudget() {
+  if (s.event !== "religiousBudget") return;
+  const row = s.statement?.find((entry) => entry.id === s.id);
+  if (row?.budgetCharged !== false) return;
+  settleGoals();
+  const levy = Math.min(me().cash, 350);
+  row.budgetCharged = true;
+  row.levy += levy;
+  row.cash -= levy;
+  me().cash -= levy;
+  if (levy) log("Diyanet bütçe kesintisi", s.id, -levy);
 }
 function bulletin() {
   const [title, text, picture] = eventDetails();
@@ -560,7 +573,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (["rates", "relief", "vacation"].includes(s.event) || surpriseCash[s.event]);
+    (["rates", "relief", "vacation", "religiousBudget"].includes(s.event) || surpriseCash[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;
   if (special) {
