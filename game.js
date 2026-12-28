@@ -179,6 +179,7 @@ function fresh(limit = 0, custom = []) {
         pos: 0,
         rights: 0,
         jailAttempts: 0,
+        goalRewardPaid: false,
         out: false,
       })),
     log: [
@@ -234,7 +235,6 @@ const me = () => s.players[s.id],
 const worth = (id) =>
   s.players[id].cash -
   debt(id) +
-  (s.phase === "over" && goal(id).done ? 1000 : 0) +
   owned(id).reduce((v, i) => v + propertyValue(i), 0);
 function rent(i, extra) {
   if (s.liens?.[i]) return 0;
@@ -389,6 +389,7 @@ function render() {
   $("#bank").disabled = ["over", "payment"].includes(s.phase) || me().out;
   $("#mission").disabled = s.phase === "over";
   if (!s.event) beginRound();
+  settleGoals();
   showEvent();
   showRoundNotice();
   displayPace();
@@ -659,7 +660,7 @@ $("#rules").onclick = () =>
 <p><b>2. Mülklerini geliştir.</b> Yalnızca üzerinde durduğun ve sana ait olan mülkte inşaat yapabilirsin. Mülk başına en fazla ${buildingLimit} yapı kurabilirsin. Yapıların kira katkıları ve her tur başında ödedikleri gelir farklıdır. Arsa değeri her 100 ₺ arttığında inşaat 25 ₺ pahalanır. Arsadaki her mevcut yapı, sıradaki inşaata ${money(buildingCostStep)} ek maliyet getirir. Her yeni turda ortak bir olay gerçekleşir. Etkileri ve hesap dökümünü görmek için tahtadaki olay başlığına tıkla. Renk grubunu tamamlayınca kira ikiye katlanır. Sahipli karelerde oyuncu numarası, yapı simgeleri ve kira görünür.</p>
 <p><b>3. Pazarlık yap.</b> Diğer menüsünde banka, gizli görev, ittifak ve varsa yıkım hakkını bulabilirsin. Sıran boyunca ticaret menüsünden birden çok mülk seçebilir, para ekleyebilir ve karşı teklif verebilirsin. Yapılar mülkle birlikte devredilir. Tekirdağ tahtasında her mülkün önerilen yapı türü 100 ₺ ek kira sağlar. Sadece Şans kartından kazanabileceğin yıkım hakkını rakibin bir binasını yıkmak için saklayabilirsin.</p>
 <p><b>4. İttifak kur.</b> Karşılıklı onayla tek ortak seçebilirsin. Birbirinize yarı kira öder, birbirinizin yapılarını yıkamazsınız. Ortak düğmesiyle ayrılabilirsin.</p><p><b>5. Ödemeyi tamamla.</b> Nakit yetmezse yarı değerine bankaya satacağın ipoteksiz mülkü sen seçersin. Aktif kredin yoksa ${money(loanPrincipal)} kredi alabilirsin. Açık kapanana kadar seçim yapabilir veya iflas edebilirsin.</p>
-<p><b>6. Banka ve görevler.</b> Kredi alırsan sonraki beş sıranın başında taksitler ödenir. Normal taksit 435 ₺. Faiz artışı ve indirimi sadece o turun taksitini değiştirir. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Maç sonunda hedefi tutturursan 1.000 ₺ kazanırsın.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
+<p><b>6. Banka ve görevler.</b> Kredi alırsan sonraki beş sıranın başında taksitler ödenir. Normal taksit 435 ₺. Faiz artışı ve indirimi sadece o turun taksitini değiştirir. Toplam borç servetinden düşer. Görevim düğmesinden kişisel hedefini gör. Hedefi ilk tamamladığında ${money(taskReward)} hemen nakit bakiyene eklenir.</p><p>Son kalan oyuncu da kazanır. Sınırsız oyunda tur sınırı yoktur. Süreli oyunda kimse kazanmazsa son turda en yüksek net servet kazanır. Eşitlikte zafer paylaşılır. Oyun bu tarayıcıya otomatik kaydedilir.</p>`,
   );
 
 const mapCards = (local) => [
@@ -749,6 +750,7 @@ function returnToBank(i) {
   if (s.rentBonuses) delete s.rentBonuses[i];
 }
 function requestPayment(payment) {
+  settleGoals();
   if (me().cash >= payment.amount) return finishPayment(payment);
   s.pendingPayment = payment;
   s.phase = "payment";
@@ -1066,6 +1068,7 @@ async function roll() {
     if (!p.pos) {
       p.cash += startPayout;
       log("başlangıçtan geçti.", s.id, startPayout);
+      settleGoals();
     }
     board([prev, p.pos]);
     const piece = marker(),
@@ -1150,6 +1153,7 @@ function startTurn() {
 function results() {
   if (!s.goals) assignGoals();
   const finished = s.phase === "over";
+  settleGoals();
   s.phase = "over";
   const ids = s.players
     .map((_, i) => i)

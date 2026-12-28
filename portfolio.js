@@ -1,3 +1,4 @@
+const taskReward = 1000;
 const tasks = [
   ["Koleksiyoncu", "4 farklı mülk sahibi ol.", 4, (i) => owned(i).length],
   [
@@ -61,12 +62,27 @@ function goal(id) {
     target,
     value,
     done: !s.players[id].out && value >= target,
+    paid: !!s.players[id].goalRewardPaid,
   };
+}
+function settleGoals() {
+  if ((room.playing && room.seat !== 0) || !s.goals) return;
+  s.players.forEach((p, id) => {
+    // Finished saves from the previous scoring rule only had a virtual bonus.
+    const legacyResult = s.phase === "over" && p.goalRewardPaid === undefined;
+    p.goalRewardPaid ??= false;
+    if (p.out || p.goalRewardPaid || (s.phase === "over" && !legacyResult)) return;
+    if (!goal(id).done) return;
+    p.goalRewardPaid = true;
+    p.cash += taskReward;
+    if (!legacyResult) log("görev ödülünü aldı.", id, taskReward);
+  });
 }
 function mission() {
   const id = room.playing ? room.seat : s.id;
   const reveal = () => {
     const t = goal(id);
+    const progress = t.paid ? t.target : t.value;
     show(
       t.title,
       identity(id) +
@@ -75,14 +91,16 @@ function mission() {
         '</p><progress class="goal" max="' +
         t.target +
         '" value="' +
-        t.value +
+        progress +
         '"></progress><b>' +
-        t.value.toLocaleString("tr-TR") +
+        progress.toLocaleString("tr-TR") +
         " / " +
         t.target.toLocaleString("tr-TR") +
         "</b><p>" +
-        (t.done ? "Şu an hedefi tutturuyorsun. " : "") +
-        "Maç bittiğinde koşulu sağlarsan servetine 1.000 ₺ eklenir.</p>",
+        (t.paid
+          ? "Görev tamamlandı. " + money(taskReward) + " ödülünü aldın."
+          : "Hedefi tamamladığında " + money(taskReward) + " nakit ödül alırsın.") +
+        "</p>",
       [["Gizle", close, true]],
     );
   };
@@ -293,7 +311,7 @@ function standings(ids) {
         "</p><b>" +
         t.title +
         " · " +
-        (t.done ? "+1.000 ₺" : "Tamamlanmadı") +
+        (t.paid ? money(taskReward) + " ödendi" : "Tamamlanmadı") +
         "</b><small>" +
         t.text +
         "</small></details>"

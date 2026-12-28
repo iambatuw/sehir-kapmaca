@@ -36,7 +36,7 @@ Doğrudan bağlantı kurulamazsa tarayıcılar MQTT.js ile HiveMQ ve EMQX genel 
 - 1.500 ₺ kredi sonraki beş sıranın başında ödenir. Her taksit 300 ₺ anapara ve ilk kredi tutarına göre hesaplanan faiz içerir. Normal faiz %9, normal taksit 435 ₺ ve normal toplam 2.175 ₺. Faiz artışı olan turda oran rastgele %10–18 arasında seçilir ve taksit 450–570 ₺ olur. İndirim turunda oran %2–8 arasında seçilir ve taksit 330–420 ₺ olur. Seçilen oran o tur boyunca geçerlidir. Erken kapama ve servet hesabı kalan normal taksitler üzerinden yapılır. Eski kayıtların 1.800 ₺ borcu beş sabit taksite bölünür. Boş arsalar liste fiyatının yarısına ipotek edilir. Kaldırma bedeli alınan tutarın %110’udur. İpotek süresince kira, inşaat ve ticaret durur. Ödenmemiş borçlar net servetten düşülür.
 - Zorunlu bir ödemede nakit yetmezse, bankaya satacağınız ipoteksiz mülkü seçebilirsiniz. Banka arsa ve yapıların toplam değerinin yarısını öder. Aktif krediniz yoksa aynı ekrandan 1.500 ₺ kredi alabilirsiniz. Açık kapanınca ödeme tamamlanır. İflası seçerseniz elenirsiniz ve kalan mülkleriniz bankaya döner.
 - Her oyuncunun ayrı bir görevi vardır. Tek bilgisayarda görevini açmadan önce ekranı diğerlerinden sakla. Çevrimiçi maçlarda oda sahibinin tarayıcısı hakemdir ve tüm görevleri tutar. Konuklara maç bitene kadar yalnızca kendi görevleri gönderilir.
-- Hedefi maç sonunda sağlayan oyuncunun puanına 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak görev, kira, yapı, ihale ve borç bilgilerini görebilirsin.
+- Gizli hedef ilk kez tamamlandığında oyuncunun nakit bakiyesine hemen 1.000 ₺ eklenir. Sonuçlarda oyuncu satırını açarak ödemenin durumunu, kira, yapı, ihale ve borç bilgilerini görebilirsin.
 
 ## Sürpriz ihale
 
