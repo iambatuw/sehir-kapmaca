@@ -97,9 +97,14 @@ function mission() {
     ],
   );
 }
-function payment(p, event = "normal") {
+const loanPrincipal = 1500;
+const loanPeriods = 5;
+function installmentAtRate(rate) {
+  return loanPrincipal / loanPeriods + (loanPrincipal * rate) / 100;
+}
+function payment(p, rate = normalLoanRate) {
   if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
-  return 300 + 15 * (event === "rates" ? 18 : event === "relief" ? 5 : 9);
+  return installmentAtRate(rate);
 }
 function recordInstallment(paid) {
   const p = me();
@@ -113,12 +118,11 @@ function recordInstallment(paid) {
   }
   log("kredi taksiti ödedi", s.id, -paid);
 }
-const loanPrincipal = 1500;
 function takeLoan() {
   const p = me();
   p.cash += loanPrincipal;
-  p.loan = 2175;
-  p.periods = 5;
+  p.loan = loanPeriods * installmentAtRate(normalLoanRate);
+  p.periods = loanPeriods;
   delete p.legacyLoan;
 }
 function bankOps() {
@@ -129,7 +133,7 @@ function bankOps() {
       "loan",
       loanPrincipal,
       "Kredi al",
-      "Gelecek turdan itibaren 5 × 435 ₺. Normal toplam 2.175 ₺.",
+      `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(loanPeriods * installmentAtRate(normalLoanRate))}.`,
     ]);
   else
     list.push([
@@ -188,6 +192,7 @@ function transact(op) {
 }
 function bank() {
   const options = bankOps();
+  const rate = currentInterestRate();
   show(
     "Banka",
     identity(s.id) +
@@ -198,7 +203,7 @@ function bank() {
       "</b></div></div><p>" +
       (me().legacyLoan && me().loan
         ? "Eski kredin 360 ₺ tutarında sabit taksitlerle ödenir."
-        : "Taksit her sıranın başında otomatik kesilir. 300 ₺ anapara ve ilk kredi tutarının %9’u faiz ödersin. Faiz artarsa 570 ₺, düşerse 375 ₺ ödersin.") +
+        : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       options
         .map(

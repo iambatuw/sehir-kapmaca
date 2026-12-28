@@ -88,17 +88,14 @@ const pactIcon = () =>
   svg(
     '<path stroke="currentColor" stroke-width="6" d="M35 22l4-4a12 12 0 0 1 17 17L45 46a12 12 0 0 1-17-17m1 13-4 4A12 12 0 0 1 8 29l11-11a12 12 0 0 1 17 17"/>',
   );
+const normalLoanRate = 9;
+const interestEvents = {
+  rates: { min: 10, max: 18, legacy: 18 },
+  relief: { min: 2, max: 8, legacy: 5 },
+};
 const happenings = {
-  rates: [
-    "Faizler yükseldi",
-    "Bu tur faiz %9’dan %18’e çıktı. Kredi taksiti 570 ₺.",
-    "tax",
-  ],
-  relief: [
-    "Faiz indirimi",
-    "Bu tur faiz %5’e düştü. Kredi taksiti 375 ₺.",
-    "firm",
-  ],
+  rates: ["Faizler yükseldi", "", "tax"],
+  relief: ["Faiz indirimi", "", "firm"],
   vacation: [
     "Bayram tatili",
     "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
@@ -169,6 +166,17 @@ const happenings = {
   ],
 };
 const surpriseLosses = { robbery: 400, extortion: 250, lostWallet: 150 };
+function currentInterestRate() {
+  const event = interestEvents[s.event];
+  return event ? (s.interestRate ?? event.legacy) : normalLoanRate;
+}
+function eventDetails() {
+  const details = happenings[s.event];
+  if (!interestEvents[s.event]) return details;
+  const [title, , picture] = details;
+  const rate = currentInterestRate();
+  return [title, `Bu tur faiz %${rate}. Kredi taksiti ${money(installmentAtRate(rate))}.`, picture];
+}
 function stamp(key) {
   return key === "resort" ? resortIcon : icons[key] || svg(projects[key].art);
 }
@@ -208,6 +216,9 @@ function beginRound() {
       (s.round > 1 || ["bonus", "rush", "grant", "tax"].includes(k)),
   );
   s.event = choices[random(choices.length)];
+  const interest = interestEvents[s.event];
+  if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
+  else delete s.interestRate;
   const surpriseLoss = surpriseLosses[s.event];
   let lossTarget;
   if (surpriseLoss) {
@@ -236,8 +247,9 @@ function beginRound() {
     s.statement.push({ id, revenue, levy, installment: 0, cash });
     if (cash) log("tur başı hesap hareketi", id, cash, -1, "balance");
   });
+  const [title, text] = eventDetails();
   log(
-    happenings[s.event][0] + " · " + happenings[s.event][1],
+    title + " · " + text,
     -1,
     null,
     -1,
@@ -245,7 +257,7 @@ function beginRound() {
   );
 }
 function bulletin() {
-  const [title, text, picture] = happenings[s.event];
+  const [title, text, picture] = eventDetails();
   show(
     title,
     `<p>${text}</p><table><thead><tr><th>Oyuncu</th><th>Gelir</th><th>Kesinti</th><th>Taksit</th><th>Net</th></tr></thead><tbody>${s.statement.map(({ id, revenue, levy, installment = 0, cash }) => `<tr><td>${dot(id)} ${s.players[id].name}</td><td>${money(revenue + (s.event === "bonus" ? 350 : 0))}</td><td>${money(levy)}</td><td>${money(installment)}</td><td>${money(cash)}</td></tr>`).join("")}</tbody></table>`,
@@ -260,7 +272,7 @@ function motion(element, frames, ms = 500) {
 }
 let lastEvent;
 function showEvent() {
-  const [title, text, picture] = happenings[s.event];
+  const [title, text, picture] = eventDetails();
   const b = $("#event");
   b.innerHTML =
     stamp(picture) +
@@ -514,9 +526,10 @@ function showRoundNotice() {
     if (room.playing) onlineNoticeRound = s.round;
     else s.roundNoticeSeen = s.round;
   }
+  const [title, text] = eventDetails();
   box.innerHTML =
     (special
-      ? "<b>" + happenings[s.event][0] + "</b>" + happenings[s.event][1]
+      ? "<b>" + title + "</b>" + text
       : "") +
     (paid
       ? "<b>" +

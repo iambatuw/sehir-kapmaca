@@ -1136,7 +1136,7 @@ function next() {
   } while (me().out);
   if (me().loan)
     return requestPayment({
-      amount: payment(me(), s.event),
+      amount: payment(me(), currentInterestRate()),
       title: "Kredi taksiti",
       installment: true,
     });
