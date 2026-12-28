@@ -369,6 +369,7 @@ function roundEventChoices() {
       k !== "buildingCollapse" &&
       k !== "resourceDiscovery" &&
       k !== "corluSupport" &&
+      k !== "bonus" &&
       (k !== s.event || k === "rates") &&
       (s.round > 1 || ["rush", "grant"].includes(k)),
   );
@@ -408,13 +409,17 @@ function discoverResource() {
   s.resources[i] = kind;
   return { id: s.owner[i], i, kind };
 }
+function municipalSupportRounds(limit) {
+  return limit ? [0.25, 0.55, 0.85].map((fraction) => Math.ceil(limit * fraction)) : [5, 11, 18];
+}
 function beginRound() {
   const choices = roundEventChoices();
-  const rare = s.round > 1 ? random(100) : -1;
+  const scheduledSupport = municipalSupportRounds(s.limit).includes(s.round);
+  const rare = s.round > 1 && !scheduledSupport ? random(100) : -1;
   s.collapse = rare === 0 && s.event !== "buildingCollapse" ? rollBuildingCollapse() : undefined;
   s.discovery = rare === 1 ? discoverResource() : undefined;
   const corluSupport = rare === 2 && s.event !== "corluSupport";
-  s.event = s.collapse ? "buildingCollapse" :
+  s.event = scheduledSupport ? "bonus" : s.collapse ? "buildingCollapse" :
     s.discovery ? "resourceDiscovery" : corluSupport ? "corluSupport" : choices[random(choices.length)];
   const interest = interestEvents[s.event];
   if (interest) s.interestRate = interest.min + random(interest.max - interest.min + 1);
@@ -785,7 +790,7 @@ function showRoundNotice() {
   const seenRound = room.playing ? onlineNoticeRound : s.roundNoticeSeen;
   const special =
     seenRound !== s.round &&
-    (interestEvents[s.event] || s.event === "vacation" || s.event === "corluSupport" || s.collapse || s.discovery ||
+    (interestEvents[s.event] || s.event === "vacation" || sharedRoundRewards[s.event] || s.collapse || s.discovery ||
       surpriseRewards[s.event] || turnLevies[s.event]);
   if (!paid && !special) return;
   if (paid) noticedInstallment = turn;

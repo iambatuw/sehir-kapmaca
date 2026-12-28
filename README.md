@@ -71,6 +71,8 @@ Yanlış düğün 500 ₺, halay yarışması 350 ₺, kayıp kedinin bulunması
 
 Çorlu Belediye Başkanı Ahmet Sarıkurt’un oyun içi destek olayı ilk turdan sonra %1 ihtimalle çıkar ve oyunda kalan her oyuncuya 500 ₺ kazandırır. [Çorlu Belediyesi, Aralık 2026](https://www.corlu.bel.tr/haber/1/7033/vali-mustafa-masatli%60dan-corlu-belediyesine-ziyaret)
 
+350 ₺’lik belediye desteği sınırsız maçta 5., 11. ve 18. turlarda verilir. Tur sınırı olan maçlarda destek, sürenin yaklaşık %25, %55 ve %85’i dolduğunda gelir. Maç daha erken biterse sonraki destekler verilmez.
+
 İlk turdan sonra, oyunda en az bir yapı varsa yerel deprem olasılığı tur başına en fazla %1’dir. İki tur üst üste yerel deprem olmaz. Merkez seçilirken yapılı mülklerin ağırlığı 100’den başlar. İkinci ve üçüncü yapı 15’er puan, 2.000 ₺ üzerindeki mülk değeri ise her 100 ₺ için bir puan ekler. Değer etkisi 30 puanla sınırlıdır. Örneğin 5.000 ₺ değerinde üç yapılı bir mülkün ağırlığı 160 olur. Bina sahipleri arasında net serveti en yüksek olanların mülklerine ayrıca %25 ağırlık eklenir. Yalnızca merkezdeki rastgele bir yapı yıkılır. Olay kartında şehir, oyuncu ve yapı adı görünür.
 
 Şans kartlarının para ödülleri eski tutarın %30–50’si arasında rastgele seçilir. Örneğin düğün kartı 600–1.000 ₺ verir. Bir kayıp kartının taban ödemesi en fazla 1.100 ₺’dir. Nakit yetmezse ödeme ekranı açığı ve kapatma seçeneklerini gösterir.
