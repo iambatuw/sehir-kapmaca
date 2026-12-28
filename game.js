@@ -1173,6 +1173,10 @@ function next() {
     }
   } while (me().out);
   collectTurnLevy();
+  if (me().prepaidInstallment) {
+    delete me().prepaidInstallment;
+    return startTurn();
+  }
   if (me().loan)
     return requestPayment({
       amount: payment(me(), currentInterestRate()) + (me().loanLateFee || 0),

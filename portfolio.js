@@ -132,19 +132,23 @@ function payment(p, rate = normalLoanRate) {
   if (p.legacyLoan) return Math.ceil(p.loan / p.periods);
   return installmentAtRate(rate);
 }
-function recordInstallment(paid) {
+function recordInstallment(paid, early = false) {
   const p = me();
   p.loan -= payment(p);
   p.periods--;
   delete p.loanLateFee;
   if (!p.periods) closeLoan(p);
-  p.payment = { round: s.round, paid };
+  if (early) {
+    if (p.loan) p.prepaidInstallment = true;
+  } else {
+    p.payment = { round: s.round, paid };
+  }
   const row = s.statement?.find((x) => x.id === s.id);
   if (row) {
-    row.installment = paid;
+    row.installment = (row.installment || 0) + paid;
     row.cash -= paid;
   }
-  log("kredi taksiti ödedi", s.id, -paid);
+  if (!early) log("kredi taksiti ödedi", s.id, -paid);
 }
 function closeLoan(p) {
   p.loan = p.periods = 0;
@@ -152,6 +156,7 @@ function closeLoan(p) {
   delete p.legacyLoan;
   delete p.loanDeferred;
   delete p.loanLateFee;
+  delete p.prepaidInstallment;
 }
 function takeLoan() {
   const p = me();
@@ -170,13 +175,21 @@ function bankOps() {
       "Kredi al",
       `Gelecek sırandan itibaren ${loanPeriods} × ${money(installmentAtRate(normalLoanRate))}. Normal toplam ${money(loanPeriods * installmentAtRate(normalLoanRate))}.`,
     ]);
-  else if (p.loan)
+  else if (p.loan) {
+    if (!p.prepaidInstallment)
+      list.push([
+        "prepay",
+        -payment(p) - (p.loanLateFee || 0),
+        "Sonraki taksiti erken öde",
+        "Normal taksit tutarı ve varsa gecikme bedeli ödenir. Bir sonraki sıranda bu taksit tekrar kesilmez.",
+      ]);
     list.push([
       "pay",
       -p.loan - (p.loanLateFee || 0),
       "Krediyi kapat",
       p.periods + " taksit kaldı · Normal taksit " + money(payment(p)),
     ]);
+  }
   for (const i of owned(s.id)) {
     const lien = s.liens?.[i],
       price = tiles[i].price / 2;
@@ -220,6 +233,11 @@ function transact(op) {
     takeLoan();
     return endAction("Banka · " + label, s.id, amount);
   }
+  if (key === "prepay") {
+    me().cash += amount;
+    recordInstallment(-amount, true);
+    return endAction("sonraki kredi taksitini erken ödedi.", s.id, amount);
+  }
   if (i === undefined) closeLoan(me());
   else if (amount > 0) mortgage(i, amount);
   else delete s.liens[i];
@@ -242,6 +260,7 @@ function bank() {
         : `Taksit her sıranın başında ödenir. Normal faiz %${normalLoanRate}. Bu tur faiz %${rate}, taksit ${money(installmentAtRate(rate))}.`) +
       " Nakit yetmezse bankaya satacağın mülkü sen seçersin.</p><p>Sadece boş arsalar ipotek edilir. İpotekliyken kira, ticaret ve inşaat durur.</p>" +
       (loanBlock(me()) ? `<p>${loanBlock(me())}</p>` : "") +
+      (me().prepaidInstallment ? "<p>Bir sonraki taksitin ödendi.</p>" : "") +
       options
         .map(
           ([, amount, title, desc]) =>
