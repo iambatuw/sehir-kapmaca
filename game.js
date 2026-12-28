@@ -752,9 +752,25 @@ const mapCards = (local) => [
   ],
 ];
 let cards = mapCards(local);
-function drawChanceCard() {
-  const pool = cards.flatMap(([, , cash], id) => Array(cash < 0 ? 3 : 1).fill(id));
+function chanceBalance(id = s.id) {
+  const cash = s.players[id].cash, wealth = worth(id);
+  if (cash >= 13000 || wealth >= 18000)
+    return { lossWeight: 6, gainWeight: 1, lossExtra: 0.5, gainScale: 0.8 };
+  if (cash >= 8000 || wealth >= 12000)
+    return { lossWeight: 5, gainWeight: 1, lossExtra: 0.25, gainScale: 0.9 };
+  if (cash < 2500 && wealth < 7500)
+    return { lossWeight: 2, gainWeight: 2, lossExtra: 0, gainScale: 1 };
+  return { lossWeight: 3, gainWeight: 1, lossExtra: 0, gainScale: 1 };
+}
+function drawChanceCard(balance = chanceBalance()) {
+  const pool = cards.flatMap(([, , cash], id) =>
+    Array(cash < 0 ? balance.lossWeight : cash > 0 ? balance.gainWeight : 1).fill(id),
+  );
   return pool[random(pool.length)];
+}
+function chanceAmount(base, balance) {
+  if (base < 0) return base - Math.min(750, Math.round(-base * balance.lossExtra));
+  return Math.round(base * balance.gainScale);
 }
 function returnToBank(i) {
   s.owner[i] = -1;
@@ -1109,8 +1125,12 @@ function resolve() {
   }
   if (t.type === "chance") {
     if (s.lot != null && s.owner[s.lot] === -1) return auction(s.lot);
-    const [title, text, cash, rights = 0] = cards[s.card];
-    return done(title, text, () => {
+    const [title, text, base, rights = 0] = cards[s.card];
+    const cash = s.cardAmount ?? base;
+    const description = cash === base ? text :
+      text.replace(money(Math.abs(base)), money(Math.abs(cash))) +
+        ` Servet dengesiyle bu karttaki ${cash < 0 ? "ödeme" : "ödül"} ${money(Math.abs(cash))} oldu.`;
+    return done(title, description, () => {
       p.rights += rights;
       const message = "Şans · " + title + (rights ? " · " + rights + " yıkım hakkı" : "");
       if (cash < 0) return requestPayment({ amount: -cash, title, message });
@@ -1231,7 +1251,11 @@ async function roll() {
 function land() {
   const p = me();
   s.phase = "land";
-  if (tiles[p.pos].type === "chance") s.card = drawChanceCard();
+  if (tiles[p.pos].type === "chance") {
+    const balance = chanceBalance();
+    s.card = drawChanceCard(balance);
+    s.cardAmount = chanceAmount(cards[s.card][2], balance);
+  } else delete s.cardAmount;
   delete s.lot;
   if (tiles[p.pos].type === "chance" && random(4) === 0) {
     const lots = tiles.flatMap((t, i) =>

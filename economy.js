@@ -153,7 +153,7 @@ const happenings = {
     "Tatil bölgelerinde bu tur kira 150 ₺ yerine 300 ₺.",
     "resort",
   ],
-  tax: ["Vergi kesintisi", "Her oyuncunun nakdinden %8 vergi kesildi.", "tax"],
+  tax: ["Vergi kesintisi", "Nakdin ilk 8.000 ₺’sine %8, sonraki 5.000 ₺’sine %10, 13.000 ₺ üzerindeki kısmına %12 vergi uygulandı.", "tax"],
   quake: [
     "Hafif sarsıntı",
     "Her yapı için 100 ₺ onarım masrafı çıktı. Ödeme eldeki nakitle sınırlı.",
@@ -412,7 +412,11 @@ function beginRound() {
     const payout = id === rewardPlayer ? reward : 0;
     const revenue = assets.reduce((n, k) => n + income(k), 0) + payout;
     let levy = 0;
-    if (s.event === "tax") levy = Math.floor(p.cash * 0.08);
+    if (s.event === "tax") levy = Math.floor(
+      Math.min(p.cash, 8000) * 0.08 +
+      Math.min(Math.max(0, p.cash - 8000), 5000) * 0.10 +
+      Math.max(0, p.cash - 13000) * 0.12,
+    );
     if (s.event === "quake") levy = Math.min(p.cash, 100 * assets.length);
     if (s.event === "flooding")
       levy = Math.min(
